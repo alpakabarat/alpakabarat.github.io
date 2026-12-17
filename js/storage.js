@@ -60,6 +60,7 @@ function buildPersistedPayload(state) {
         ? state.bornTimestamp
         : null,
     introCompleted: Boolean(state.introCompleted),
+    splashSeen: Boolean(state.splashSeen),
     notificationsEnabled: Boolean(state.notificationsEnabled),
     hunger: Math.round(clamp(state.hunger, 0, 100) * 1000) / 1000,
     thirst: Math.round(clamp(state.thirst, 0, 100) * 1000) / 1000,
@@ -75,6 +76,7 @@ export function createDefaultState(now = Date.now()) {
     name: '',
     bornTimestamp: null,
     introCompleted: false,
+    splashSeen: false,
     notificationsEnabled: false,
     hunger: 82,
     thirst: 80,
@@ -101,10 +103,15 @@ export function loadState() {
       typeof parsed.introCompleted === 'boolean'
         ? parsed.introCompleted
         : Boolean(parsedName);
+    const splashSeen =
+      typeof parsed.splashSeen === 'boolean'
+        ? parsed.splashSeen
+        : Boolean(parsedName);
     const state = {
       name: parsedName,
       bornTimestamp: Number.isFinite(parsedBorn) && parsedBorn > 0 ? parsedBorn : null,
       introCompleted,
+      splashSeen,
       notificationsEnabled: Boolean(parsed.notificationsEnabled),
       hunger: clamp(Number(parsed.hunger ?? 82), 0, 100),
       thirst: clamp(Number(parsed.thirst ?? 80), 0, 100),
@@ -132,7 +139,9 @@ export function saveState(state) {
 }
 
 export function resetState(targetState = null) {
+  const keepSplashSeen = Boolean(targetState?.splashSeen);
   const fresh = createDefaultState(Date.now());
+  fresh.splashSeen = keepSplashSeen;
   const next = targetState ? Object.assign(targetState, fresh) : fresh;
   try {
     localStorage.removeItem(GAME_CONFIG.storageKey);

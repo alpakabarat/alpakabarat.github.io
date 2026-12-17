@@ -25,7 +25,7 @@
     <meta name="apple-mobile-web-app-title" content="Alpaka" />
 
     <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
 
     <link rel="stylesheet" href="./styles.css" />
@@ -327,10 +327,10 @@
         </button>
       </nav>
 
-      <!-- iOS Safari Install Instructions Modal -->
+      <!-- Install Instructions Modal (iOS Safari / Fallback Guide) -->
       <div
         id="ios-install-modal"
-        class="modal-backdrop"
+        class="modal-backdrop modal-backdrop-top"
         hidden
         role="dialog"
         aria-modal="true"
@@ -338,16 +338,50 @@
       >
         <div class="modal-card">
           <h2 id="ios-modal-title" class="modal-title">Alpaka barát telepítése</h2>
-          <p class="modal-copy">
+          <p id="install-guide-copy" class="modal-copy">
             Add hozzá az Alpaka barátot a kezdőképernyődhöz a teljes képernyős, offline játékhoz:
           </p>
-          <ol class="modal-steps">
+          <ol id="install-guide-steps" class="modal-steps">
             <li>Koppints a <strong>Megosztás</strong> ikonra a Safari eszköztárán.</li>
             <li>Görgess le, és koppints a <strong>Főképernyőhöz adás</strong> gombra.</li>
           </ol>
           <button id="btn-close-ios-modal" type="button" class="modal-close-btn">
             Rendben
           </button>
+        </div>
+      </div>
+
+      <!-- First-Start Birthday Welcome & Install Splash Modal -->
+      <div
+        id="birthday-splash-modal"
+        class="modal-backdrop splash-backdrop"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="splash-title"
+      >
+        <div class="modal-card modal-card-centered splash-card">
+          <div class="splash-stage-wrap">
+            <canvas
+              id="splash-canvas"
+              class="splash-canvas"
+              width="400"
+              height="400"
+              aria-label="Simogatott bolyhos alpaka szívecskékkel"
+            ></canvas>
+          </div>
+          <h2 id="splash-title" class="splash-title">Boldog szülinapot, Ditte!</h2>
+          <p class="splash-copy">
+            Telepítsd ezt az appot, hogy legyen egy saját alpakád! Szeretlek: Zoloska
+          </p>
+          <div class="modal-actions-stack">
+            <button id="btn-splash-install" type="button" class="modal-primary-btn">
+              Telepítés
+            </button>
+            <button id="btn-splash-cancel" type="button" class="modal-secondary-btn">
+              Folytatás telepítés nélkül
+            </button>
+          </div>
         </div>
       </div>
 

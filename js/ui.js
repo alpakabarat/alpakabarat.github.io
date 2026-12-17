@@ -20,10 +20,14 @@ export class GameUI {
     this.sprites = sprites;
 
     this.deferredInstallPrompt = null;
-    this.isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
+    this.appInstalled = false;
+    this.isInstalled = this._detectInstalled();
     this.isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    this._splashRaf = null;
+    this._splashHearts = [];
+    this._splashLastTime = 0;
+    this._splashAnimTime = 0;
+    this._splashHeartSpawn = 0;
 
     this.els = {
       btnProfile: document.getElementById('btn-profile'),
@@ -53,7 +57,14 @@ export class GameUI {
 
       btnInstall: document.getElementById('btn-install'),
       iosModal: document.getElementById('ios-install-modal'),
+      installGuideCopy: document.getElementById('install-guide-copy'),
+      installGuideSteps: document.getElementById('install-guide-steps'),
       btnCloseIosModal: document.getElementById('btn-close-ios-modal'),
+
+      splashModal: document.getElementById('birthday-splash-modal'),
+      splashCanvas: document.getElementById('splash-canvas'),
+      btnSplashInstall: document.getElementById('btn-splash-install'),
+      btnSplashCancel: document.getElementById('btn-splash-cancel'),
 
       namingModal: document.getElementById('naming-modal'),
       namingPortrait: document.getElementById('naming-portrait'),
@@ -87,11 +98,30 @@ export class GameUI {
     this._syncInstallButton();
     this.render();
 
-    if (!this.state.name) {
-      this._openNamingModal();
-    } else if (!this.state.introCompleted) {
-      this.game.startIntro(this.state.name);
+    const shouldShowSplash = !this.state.splashSeen && !this.isInstalled;
+    if (shouldShowSplash) {
+      this._openSplashModal();
+    } else {
+      if (!this.state.splashSeen && this.isInstalled) {
+        this.state.splashSeen = true;
+        saveState(this.state);
+      }
+      if (!this.state.name) {
+        this._openNamingModal();
+      } else if (!this.state.introCompleted) {
+        this.game.startIntro(this.state.name);
+      }
     }
+  }
+
+  _detectInstalled() {
+    if (this.appInstalled) return true;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
+      window.navigator.standalone === true
+    );
   }
 
   _bindEvents() {
@@ -227,17 +257,44 @@ export class GameUI {
       this.render();
     });
 
+    // Birthday Splash Actions
+    this.els.btnSplashInstall?.addEventListener('click', async () => {
+      this.audio.unlock();
+      this.audio.playTap();
+      const accepted = await this._triggerInstallFlow();
+      if (accepted) {
+        this._closeSplashModalAndProceed();
+      }
+    });
+
+    this.els.btnSplashCancel?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTap();
+      this._closeSplashModalAndProceed();
+    });
+
     // In-App PWA Install Prompt
+    const standaloneMedia = window.matchMedia('(display-mode: standalone)');
+    standaloneMedia.addEventListener?.('change', () => {
+      this.isInstalled = this._detectInstalled();
+      this._syncInstallButton();
+    });
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       this.deferredInstallPrompt = e;
+      this.isInstalled = this._detectInstalled();
       this._syncInstallButton();
     });
 
     window.addEventListener('appinstalled', () => {
-      this.isStandalone = true;
+      this.appInstalled = true;
+      this.isInstalled = true;
       this.deferredInstallPrompt = null;
       this._syncInstallButton();
+      if (this.els.splashModal && !this.els.splashModal.hidden) {
+        this._closeSplashModalAndProceed();
+      }
       if (this.state.notificationsEnabled && getNotificationPermission() === 'granted') {
         syncPeriodicRegistration(true);
       }
@@ -246,17 +303,7 @@ export class GameUI {
     this.els.btnInstall?.addEventListener('click', async () => {
       this.audio.unlock();
       this.audio.playTap();
-      if (this.deferredInstallPrompt) {
-        await this.deferredInstallPrompt.prompt();
-        const choice = await this.deferredInstallPrompt.userChoice;
-        if (choice?.outcome === 'accepted') {
-          this.isStandalone = true;
-        }
-        this.deferredInstallPrompt = null;
-        this._syncInstallButton();
-      } else if (this.isIOS && this.els.iosModal) {
-        this.els.iosModal.hidden = false;
-      }
+      await this._triggerInstallFlow();
     });
 
     this.els.btnCloseIosModal?.addEventListener('click', () => {
@@ -271,17 +318,235 @@ export class GameUI {
 
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (this.els.profileModal && !this.els.profileModal.hidden) {
-        this._closeProfileModal();
-      }
       if (this.els.iosModal && !this.els.iosModal.hidden) {
         this.els.iosModal.hidden = true;
+        return;
+      }
+      if (this.els.profileModal && !this.els.profileModal.hidden) {
+        this._closeProfileModal();
       }
     });
 
     // Offline status indicator
     window.addEventListener('online', () => this._syncConnectivity());
     window.addEventListener('offline', () => this._syncConnectivity());
+  }
+
+  async _triggerInstallFlow() {
+    if (this.deferredInstallPrompt) {
+      await this.deferredInstallPrompt.prompt();
+      const choice = await this.deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        this.appInstalled = true;
+        this.isInstalled = true;
+        this.deferredInstallPrompt = null;
+        this._syncInstallButton();
+        return true;
+      }
+      this.deferredInstallPrompt = null;
+      this._syncInstallButton();
+      return false;
+    }
+
+    this._openInstallGuideModal();
+    return false;
+  }
+
+  _openInstallGuideModal() {
+    const copyEl = this.els.installGuideCopy;
+    const stepsEl = this.els.installGuideSteps;
+    if (copyEl && stepsEl) {
+      stepsEl.replaceChildren();
+      const makeStep = (before, boldText, after) => {
+        const li = document.createElement('li');
+        li.append(document.createTextNode(before));
+        if (boldText) {
+          const strong = document.createElement('strong');
+          strong.textContent = boldText;
+          li.append(strong);
+        }
+        if (after) li.append(document.createTextNode(after));
+        return li;
+      };
+
+      if (this.isIOS) {
+        copyEl.textContent =
+          'Add hozzá az Alpaka barátot a kezdőképernyődhöz a teljes képernyős, offline játékhoz:';
+        stepsEl.append(
+          makeStep('Koppints a ', 'Megosztás', ' ikonra a Safari eszköztárán.'),
+          makeStep('Görgess le, és koppints a ', 'Főképernyőhöz adás', ' gombra.')
+        );
+      } else {
+        copyEl.textContent =
+          'Telepítsd az Alpaka barát alkalmazást a böngésző menüjéből:';
+        stepsEl.append(
+          makeStep('Nyisd meg a böngésző menüjét vagy a címsor ', 'Telepítés', ' ikonját.'),
+          makeStep('Válaszd a ', 'Telepítés / Kezdőképernyőhöz adás', ' lehetőséget.')
+        );
+      }
+    }
+    if (this.els.iosModal) this.els.iosModal.hidden = false;
+  }
+
+  _openSplashModal() {
+    if (this.els.splashModal) this.els.splashModal.hidden = false;
+    this.game.setModalOpen(true);
+    this._startSplashAnimation();
+    this.render();
+  }
+
+  _closeSplashModalAndProceed() {
+    this._stopSplashAnimation();
+    if (this.els.splashModal) this.els.splashModal.hidden = true;
+    this.state.splashSeen = true;
+    saveState(this.state);
+
+    if (!this.state.name) {
+      this._openNamingModal();
+    } else if (!this.state.introCompleted) {
+      this.game.setModalOpen(false);
+      this.game.startIntro(this.state.name);
+      this.render();
+    } else {
+      this.game.setModalOpen(false);
+      this.render();
+    }
+  }
+
+  _startSplashAnimation() {
+    this._stopSplashAnimation();
+    const canvas = this.els.splashCanvas;
+    if (!canvas) return;
+
+    this._splashAnimTime = 0;
+    this._splashLastTime = performance.now();
+    this._splashHeartSpawn = 0.12;
+    this._splashHearts = [
+      { x: 162, y: 122, vx: -12, vy: -34, life: 0.2, maxLife: 1.5, size: 15 },
+      { x: 242, y: 106, vx: 14, vy: -38, life: 0.55, maxLife: 1.6, size: 18 },
+      { x: 204, y: 88, vx: 4, vy: -32, life: 0.85, maxLife: 1.5, size: 13 }
+    ];
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._renderSplashFrame(canvas);
+    if (reducedMotion) return;
+
+    const tick = (now) => {
+      if (!this.els.splashModal || this.els.splashModal.hidden) {
+        this._splashRaf = null;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - this._splashLastTime) / 1000));
+      this._splashLastTime = now;
+      this._splashAnimTime += dt;
+      this._splashHeartSpawn -= dt;
+
+      if (this._splashHeartSpawn <= 0) {
+        this._splashHeartSpawn = 0.36 + Math.random() * 0.22;
+        this._splashHearts.push({
+          x: 200 + (Math.random() - 0.5) * 90,
+          y: 134 + (Math.random() - 0.5) * 20,
+          vx: (Math.random() - 0.5) * 28,
+          vy: -32 - Math.random() * 18,
+          life: 0,
+          maxLife: 1.3 + Math.random() * 0.5,
+          size: 13 + Math.random() * 7
+        });
+      }
+
+      for (let i = this._splashHearts.length - 1; i >= 0; i--) {
+        const h = this._splashHearts[i];
+        h.life += dt;
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        if (h.life >= h.maxLife) {
+          this._splashHearts.splice(i, 1);
+        }
+      }
+
+      this._renderSplashFrame(canvas);
+      this._splashRaf = requestAnimationFrame(tick);
+    };
+    this._splashRaf = requestAnimationFrame(tick);
+  }
+
+  _stopSplashAnimation() {
+    if (this._splashRaf !== null) {
+      cancelAnimationFrame(this._splashRaf);
+      this._splashRaf = null;
+    }
+  }
+
+  _renderSplashFrame(canvas) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Sunlit pastel sky & meadow backdrop
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+    sky.addColorStop(0, '#CBE9FA');
+    sky.addColorStop(0.7, '#FDF4DF');
+    sky.addColorStop(1, '#FDEFD6');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft sun
+    ctx.fillStyle = '#FFE69D';
+    ctx.beginPath();
+    ctx.arc(w * 0.8, h * 0.22, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rolling meadow hill
+    const hill = ctx.createLinearGradient(0, h * 0.68, 0, h);
+    hill.addColorStop(0, '#9BD68F');
+    hill.addColorStop(1, '#76BC6D');
+    ctx.fillStyle = hill;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.72);
+    ctx.quadraticCurveTo(w * 0.35, h * 0.65, w * 0.68, h * 0.71);
+    ctx.quadraticCurveTo(w * 0.86, h * 0.74, w, h * 0.7);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Fluffy petting alpaca
+    this.sprites?.drawAlpaca(ctx, {
+      tier: 'fluffy',
+      animName: 'pet_happy',
+      animTime: this._splashAnimTime,
+      earState: 'alert',
+      x: w * 0.5,
+      y: h * 0.89,
+      scale: 1.75,
+      flipX: false,
+      grumpy: false
+    });
+
+    // Floating hearts
+    for (const p of this._splashHearts) {
+      const t = p.life / p.maxLife;
+      const alpha = Math.max(0, 1 - Math.pow(t, 1.8));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      const s = p.size / 14;
+      ctx.scale(s, s);
+      ctx.fillStyle = '#F27D93';
+      ctx.strokeStyle = '#5C493E';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.bezierCurveTo(-8, -2, -10, -10, -4, -12);
+      ctx.bezierCurveTo(-1, -13, 0, -9, 0, -8);
+      ctx.bezierCurveTo(0, -9, 1, -13, 4, -12);
+      ctx.bezierCurveTo(10, -10, 8, -2, 0, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   _openNamingModal() {
@@ -370,12 +635,7 @@ export class GameUI {
 
   _syncInstallButton() {
     if (!this.els.btnInstall) return;
-    if (this.isStandalone) {
-      this.els.btnInstall.hidden = true;
-      return;
-    }
-    const canShow = Boolean(this.deferredInstallPrompt) || this.isIOS;
-    this.els.btnInstall.hidden = !canShow;
+    this.els.btnInstall.hidden = Boolean(this.isInstalled);
   }
 
   _updateBar(valEl, barEl, statEl, value, lowThreshold) {
