@@ -78,6 +78,26 @@
             </button>
 
             <button
+              id="btn-accessories"
+              type="button"
+              class="icon-action-btn accessories-btn"
+              aria-label="Kiegészítők"
+              aria-haspopup="dialog"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4.5 16.5h15M6.5 16.5l1-6.5c.4-2.5 2.3-4 4.5-4s4.1 1.5 4.5 4l1 6.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx="12" cy="4.2" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+
+            <button
               id="btn-mute"
               type="button"
               role="switch"
@@ -484,6 +504,30 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Accessories (Hat Picker) Modal -->
+      <div
+        id="accessories-modal"
+        class="modal-backdrop"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="accessories-modal-title"
+      >
+        <div class="modal-card modal-card-centered accessories-modal-card">
+          <h2 id="accessories-modal-title" class="modal-title">Kiegészítők</h2>
+          <p class="modal-copy">Válassz egy vidám kalapot az alpakádnak!</p>
+          <div
+            id="accessories-grid"
+            class="accessories-grid"
+            role="radiogroup"
+            aria-label="Kalap kiválasztása"
+          ></div>
+          <button id="btn-close-accessories" type="button" class="modal-close-btn">
+            Bezárás
+          </button>
         </div>
       </div>
     </div>

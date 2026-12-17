@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpaca-friend-v18';
+const CACHE_NAME = 'alpaca-friend-v21';
 
 const PERIODIC_SYNC_TAG = 'alpaca-care-check';
 const IDB_NAME = 'alpaca_friend_db';
@@ -75,6 +75,7 @@ const APP_SHELL_ASSETS = [
   './assets/sprites/ultra-fluffy/stand_up.png',
   './assets/sprites/ultra-fluffy/sleep.png',
   './js/config.js',
+  './js/accessories.js',
   './js/storage.js',
   './js/notifications.js',
   './js/audio.js',

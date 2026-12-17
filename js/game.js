@@ -1165,6 +1165,7 @@ export class PastureGame {
       animName: this.alpaca.animName,
       animTime: this.alpaca.animTime,
       earState,
+      hatId: this.state.equippedHat || 'none',
       x: alpacaScreenX,
       y: groundY,
       scale: this.alpaca.scale,

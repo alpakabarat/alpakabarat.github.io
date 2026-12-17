@@ -133,6 +133,7 @@ body {
 
 .brand-btn {
   pointer-events: auto;
+  min-width: 0;
   min-height: 44px;
   max-width: min(56vw, 220px);
   overflow: hidden;
@@ -154,6 +155,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
   pointer-events: auto;
 }
 
@@ -198,6 +200,7 @@ body {
 .icon-action-btn:focus-visible,
 .sound-toggle-btn:focus-visible,
 .care-btn:focus-visible,
+.accessory-card:focus-visible,
 .modal-close-btn:focus-visible,
 .modal-primary-btn:focus-visible,
 .modal-secondary-btn:focus-visible,
@@ -280,6 +283,21 @@ body {
   background: var(--surface-strong);
   color: #365f32;
   border-color: rgba(111, 178, 104, 0.55);
+}
+
+.accessories-btn {
+  padding: 0;
+  width: 44px;
+}
+
+.accessories-btn:hover {
+  background: var(--surface-strong);
+}
+
+.accessories-btn.is-active {
+  background: #fff3d1;
+  border-color: rgba(234, 178, 59, 0.72);
+  color: #7c520a;
 }
 
 .stats-grid {
@@ -787,7 +805,97 @@ body {
   gap: 8px;
 }
 
+.accessories-modal-card {
+  width: min(100%, 364px);
+}
+
+.accessories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+
+.accessory-card {
+  min-height: 44px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.accessory-card:hover {
+  background: #ffffff;
+}
+
+.accessory-card:active {
+  transform: scale(0.96);
+}
+
+.accessory-card.is-selected {
+  background: rgba(139, 198, 131, 0.22);
+  border-color: var(--accent-meadow);
+  box-shadow: 0 4px 12px rgba(111, 178, 104, 0.2);
+}
+
+.accessory-preview {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-soft);
+  background: #d4eefb;
+}
+
+.accessory-name {
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
+}
+
+.accessory-equipped-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #2d5a27;
+}
+
+.accessory-equipped-tag[hidden] {
+  display: none;
+}
+
 @media (max-width: 390px) {
+  .hud-header-row {
+    gap: 8px;
+  }
+
+  .brand-btn {
+    padding: 6px 11px;
+    font-size: 0.94rem;
+  }
+
+  .hud-utility-actions {
+    gap: 6px;
+  }
+
+  .install-btn {
+    padding: 0 8px;
+    font-size: 0.76rem;
+  }
+
   .stats-grid {
     gap: 5px;
     padding: 7px 8px;

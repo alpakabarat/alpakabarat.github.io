@@ -1,3 +1,4 @@
+import { isValidAccessoryId } from './accessories.js';
 import { GAME_CONFIG } from './config.js';
 
 function clamp(val, min, max) {
@@ -67,7 +68,8 @@ function buildPersistedPayload(state) {
     happiness: Math.round(clamp(state.happiness, 0, 100) * 1000) / 1000,
     fleece: Math.round(clamp(state.fleece, 0, 100) * 1000) / 1000,
     lastUpdatedTimestamp: state.lastUpdatedTimestamp,
-    muted: Boolean(state.muted)
+    muted: Boolean(state.muted),
+    equippedHat: isValidAccessoryId(state.equippedHat) ? state.equippedHat : 'none'
   };
 }
 
@@ -83,7 +85,8 @@ export function createDefaultState(now = Date.now()) {
     happiness: 85,
     fleece: 52,
     lastUpdatedTimestamp: now,
-    muted: false
+    muted: false,
+    equippedHat: 'none'
   };
 }
 
@@ -118,7 +121,8 @@ export function loadState() {
       happiness: clamp(Number(parsed.happiness ?? 85), 0, 100),
       fleece: clamp(Number(parsed.fleece ?? 52), 0, 100),
       lastUpdatedTimestamp: Number(parsed.lastUpdatedTimestamp ?? now),
-      muted: Boolean(parsed.muted)
+      muted: Boolean(parsed.muted),
+      equippedHat: isValidAccessoryId(parsed.equippedHat) ? parsed.equippedHat : 'none'
     };
     const updated = applyElapsedDecay(state, now);
     mirrorStateToIndexedDB(buildPersistedPayload(updated));

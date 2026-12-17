@@ -1,4 +1,5 @@
 import { ASSETS_CONFIG } from './config.js';
+import { drawAccessoryHat, getAccessoryById, getHatAnchor } from './accessories.js';
 
 const PALETTE = {
   outline: '#5C493E',
@@ -797,7 +798,7 @@ export class SpriteSystem {
       : Math.min(sheet.frameCount - 1, raw);
   }
 
-  drawAlpaca(ctx, { tier, animName, animTime, earState, x, y, scale = 1, flipX = false, grumpy = false }) {
+  drawAlpaca(ctx, { tier, animName, animTime, earState, hatId = 'none', x, y, scale = 1, flipX = false, grumpy = false }) {
     const sheet = this.sheets.alpaca[tier]?.[animName];
     if (!sheet || !sheet.image) return { headX: x, headY: y - 90 * scale };
 
@@ -892,7 +893,43 @@ export class SpriteSystem {
       ctx.stroke();
     }
 
+    // Composite equipped accessory hat nestled cleanly between ears
+    if (hatId && hatId !== 'none') {
+      if (sheet.isCustom) {
+        const hatAnchor = getHatAnchor(tier, animName, frame);
+        const hatX = originX + hatAnchor.x * drawW;
+        const hatY = originY + hatAnchor.y * drawH;
+        const radius = 15.5 * scale * hatAnchor.scale;
+
+        ctx.save();
+        ctx.translate(hatX, hatY);
+        ctx.rotate(hatAnchor.rot);
+        drawAccessoryHat(ctx, hatId, {
+          radius,
+          animTime,
+          front: hatAnchor.front
+        });
+        ctx.restore();
+      } else if (anchor) {
+        const ang = anchor.earAngle || 0;
+        const offsetAlongHead = 4.5;
+        const ax = originX + ((anchor.earAnchorX - Math.sin(ang) * offsetAlongHead) / 160) * drawW;
+        const ay = originY + ((anchor.earAnchorY + Math.cos(ang) * offsetAlongHead) / 160) * drawH;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        drawAccessoryHat(ctx, hatId, {
+          radius: 14.5 * scale,
+          animTime,
+          front: Boolean(anchor.facingFront)
+        });
+        ctx.restore();
+      }
+    }
+
     ctx.restore();
+
+    const hatTallness = (getAccessoryById(hatId).tallness || 0) * scale;
 
     if (sheet.isCustom) {
       let headHeight = drawH * 0.86;
@@ -916,7 +953,7 @@ export class SpriteSystem {
       }
       return {
         headX: x + (flipX ? -headOffset : headOffset),
-        headY: y - headHeight
+        headY: y - headHeight - hatTallness * 0.72
       };
     }
 
@@ -924,9 +961,10 @@ export class SpriteSystem {
     const headLocalX = anchor ? (anchor.earAnchorX - frameW / 2) * scale : 0;
     const headX = x + (flipX ? -headLocalX : headLocalX);
     const headY =
-      animName === 'sleep'
+      (animName === 'sleep'
         ? y - 42 * scale
-        : y + (anchor ? ((anchor.earAnchorY - 136) / frameH) * drawH - 22 * scale : -105 * scale);
+        : y + (anchor ? ((anchor.earAnchorY - 136) / frameH) * drawH - 22 * scale : -105 * scale)) -
+      hatTallness * 0.72;
 
     return { headX, headY };
   }
@@ -970,7 +1008,7 @@ export class SpriteSystem {
     ctx.restore();
   }
 
-  drawAlpacaPortrait(canvas, tier = 'medium') {
+  drawAlpacaPortrait(canvas, tier = 'medium', hatId = 'none', animTime = 0) {
     if (!canvas) return;
     const sheet =
       this.sheets.alpaca[tier]?.look_at_player ||
@@ -1002,17 +1040,60 @@ export class SpriteSystem {
     const cropW = frameW * (sheet.isCustom ? 0.62 : 0.56);
     const cropH = frameH * (sheet.isCustom ? 0.62 : 0.56);
 
+    const hasHat = Boolean(hatId && hatId !== 'none');
     const pad = w * 0.04;
+    const topHeadroom = hasHat ? h * 0.09 : 0;
+    const dstSize = w - pad * 2 - topHeadroom;
+    const dstX = (w - dstSize) / 2;
+    const dstY = pad + topHeadroom;
+    const dstW = dstSize;
+    const dstH = dstSize;
     ctx.drawImage(
       sheet.image,
       cropX,
       cropY,
       cropW,
       cropH,
-      pad,
-      pad,
-      w - pad * 2,
-      h - pad * 2
+      dstX,
+      dstY,
+      dstW,
+      dstH
     );
+
+    if (hasHat) {
+      if (sheet.isCustom) {
+        const hatAnchor = getHatAnchor(tier, 'look_at_player', frameIdx);
+        const frameLocalX = hatAnchor.x * frameW;
+        const frameLocalY = hatAnchor.y * frameH;
+        const cropOffsetX = frameW * 0.22;
+        const px = dstX + ((frameLocalX - cropOffsetX) / cropW) * dstW;
+        const py = dstY + ((frameLocalY - cropY) / cropH) * dstH;
+        const radius = 38 * hatAnchor.scale * (dstW / cropW);
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(hatAnchor.rot);
+        drawAccessoryHat(ctx, hatId, {
+          radius,
+          animTime,
+          front: hatAnchor.front
+        });
+        ctx.restore();
+      } else {
+        const anchor = this.earAnchors[tier]?.look_at_player?.[frameIdx];
+        if (anchor) {
+          const px = dstX + (((anchor.earAnchorX / 160) * frameW - frameW * 0.24) / cropW) * dstW;
+          const py = dstY + ((((anchor.earAnchorY + 4) / 160) * frameH - cropY) / cropH) * dstH;
+          ctx.save();
+          ctx.translate(px, py);
+          drawAccessoryHat(ctx, hatId, {
+            radius: 14 * (dstW / cropW),
+            animTime,
+            front: true
+          });
+          ctx.restore();
+        }
+      }
+    }
   }
 }

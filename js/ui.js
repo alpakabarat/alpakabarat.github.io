@@ -1,3 +1,4 @@
+import { ACCESSORIES, drawAccessoryPreview, getAccessoryById, isValidAccessoryId } from './accessories.js';
 import { GAME_CONFIG } from './config.js';
 import {
   getNotificationPermission,
@@ -28,6 +29,10 @@ export class GameUI {
     this._splashLastTime = 0;
     this._splashAnimTime = 0;
     this._splashHeartSpawn = 0;
+    this._accessoriesRaf = null;
+    this._accessoriesLastTime = 0;
+    this._accessoriesAnimTime = 0;
+    this._accessoryPreviewCanvases = new Map();
 
     this.els = {
       btnProfile: document.getElementById('btn-profile'),
@@ -54,6 +59,11 @@ export class GameUI {
       btnMute: document.getElementById('btn-mute'),
       iconSoundOn: document.getElementById('icon-sound-on'),
       iconSoundOff: document.getElementById('icon-sound-off'),
+
+      btnAccessories: document.getElementById('btn-accessories'),
+      accessoriesModal: document.getElementById('accessories-modal'),
+      accessoriesGrid: document.getElementById('accessories-grid'),
+      btnCloseAccessories: document.getElementById('btn-close-accessories'),
 
       btnInstall: document.getElementById('btn-install'),
       iosModal: document.getElementById('ios-install-modal'),
@@ -155,6 +165,24 @@ export class GameUI {
     this.els.profileModal?.addEventListener('click', (e) => {
       if (e.target === this.els.profileModal) {
         this._closeProfileModal();
+      }
+    });
+
+    // Header hat button -> Accessories Modal
+    this.els.btnAccessories?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTap();
+      this._openAccessoriesModal();
+    });
+
+    this.els.btnCloseAccessories?.addEventListener('click', () => {
+      this.audio.playTap();
+      this._closeAccessoriesModal();
+    });
+
+    this.els.accessoriesModal?.addEventListener('click', (e) => {
+      if (e.target === this.els.accessoriesModal) {
+        this._closeAccessoriesModal();
       }
     });
 
@@ -323,6 +351,10 @@ export class GameUI {
       if (e.key !== 'Escape') return;
       if (this.els.iosModal && !this.els.iosModal.hidden) {
         this.els.iosModal.hidden = true;
+        return;
+      }
+      if (this.els.accessoriesModal && !this.els.accessoriesModal.hidden) {
+        this._closeAccessoriesModal();
         return;
       }
       if (this.els.profileModal && !this.els.profileModal.hidden) {
@@ -554,7 +586,8 @@ export class GameUI {
 
   _openNamingModal() {
     const tier = getFleeceTier(this.state.fleece);
-    this.sprites?.drawAlpacaPortrait(this.els.namingPortrait, tier);
+    const hatId = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
+    this.sprites?.drawAlpacaPortrait(this.els.namingPortrait, tier, hatId);
     if (this.els.inputAlpacaName) this.els.inputAlpacaName.value = '';
     if (this.els.namingError) this.els.namingError.hidden = true;
     if (this.els.namingModal) this.els.namingModal.hidden = false;
@@ -567,7 +600,8 @@ export class GameUI {
 
   _openProfileModal() {
     const tier = getFleeceTier(this.state.fleece);
-    this.sprites?.drawAlpacaPortrait(this.els.profilePortrait, tier);
+    const hatId = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
+    this.sprites?.drawAlpacaPortrait(this.els.profilePortrait, tier, hatId);
     if (this.els.profileName) {
       this.els.profileName.textContent = this.state.name || 'Alpaka barát';
     }
@@ -626,9 +660,125 @@ export class GameUI {
 
   _closeProfileModal() {
     if (this.els.profileModal) this.els.profileModal.hidden = true;
-    const namingOpen = this.els.namingModal && !this.els.namingModal.hidden;
-    this.game.setModalOpen(Boolean(namingOpen));
+    this._syncModalPauseState();
     this.render();
+  }
+
+  _syncModalPauseState() {
+    const anyModalOpen =
+      (this.els.namingModal && !this.els.namingModal.hidden) ||
+      (this.els.profileModal && !this.els.profileModal.hidden) ||
+      (this.els.accessoriesModal && !this.els.accessoriesModal.hidden) ||
+      (this.els.splashModal && !this.els.splashModal.hidden);
+    this.game.setModalOpen(Boolean(anyModalOpen));
+  }
+
+  _openAccessoriesModal() {
+    this._renderAccessoriesGrid();
+    if (this.els.accessoriesModal) this.els.accessoriesModal.hidden = false;
+    this._syncModalPauseState();
+    this._startAccessoriesPreviewLoop();
+    this.render();
+  }
+
+  _closeAccessoriesModal() {
+    this._stopAccessoriesPreviewLoop();
+    if (this.els.accessoriesModal) this.els.accessoriesModal.hidden = true;
+    this._syncModalPauseState();
+    this.render();
+  }
+
+  _renderAccessoriesGrid() {
+    const grid = this.els.accessoriesGrid;
+    if (!grid) return;
+
+    const currentHat = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
+
+    if (grid.childElementCount === 0) {
+      this._accessoryPreviewCanvases.clear();
+      for (const item of ACCESSORIES) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'accessory-card';
+        card.dataset.accessory = item.id;
+        card.setAttribute('role', 'radio');
+
+        const preview = document.createElement('canvas');
+        preview.className = 'accessory-preview';
+        preview.width = 152;
+        preview.height = 152;
+        preview.setAttribute('aria-hidden', 'true');
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'accessory-name';
+        nameEl.textContent = item.name;
+
+        const tagEl = document.createElement('span');
+        tagEl.className = 'accessory-equipped-tag';
+        tagEl.textContent = 'Viselve';
+
+        card.append(preview, nameEl, tagEl);
+        card.addEventListener('click', () => {
+          this.audio.unlock();
+          if (item.id === 'none') {
+            this.audio.playTap();
+          } else {
+            this.audio.playChime();
+          }
+          this.state.equippedHat = item.id;
+          saveState(this.state);
+          this._renderAccessoriesGrid();
+          this.render();
+        });
+
+        grid.append(card);
+        this._accessoryPreviewCanvases.set(item.id, preview);
+      }
+    }
+
+    for (const card of grid.querySelectorAll('.accessory-card')) {
+      const id = card.dataset.accessory;
+      const selected = id === currentHat;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-checked', String(selected));
+      const tag = card.querySelector('.accessory-equipped-tag');
+      if (tag) tag.hidden = !selected;
+      const canvas = this._accessoryPreviewCanvases.get(id);
+      if (canvas) {
+        drawAccessoryPreview(canvas, id, this._accessoriesAnimTime);
+      }
+    }
+  }
+
+  _startAccessoriesPreviewLoop() {
+    this._stopAccessoriesPreviewLoop();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    this._accessoriesLastTime = performance.now();
+    const tick = (now) => {
+      if (!this.els.accessoriesModal || this.els.accessoriesModal.hidden) {
+        this._accessoriesRaf = null;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - this._accessoriesLastTime) / 1000));
+      this._accessoriesLastTime = now;
+      this._accessoriesAnimTime += dt;
+
+      const propCanvas = this._accessoryPreviewCanvases.get('propeller');
+      if (propCanvas) {
+        drawAccessoryPreview(propCanvas, 'propeller', this._accessoriesAnimTime);
+      }
+      this._accessoriesRaf = requestAnimationFrame(tick);
+    };
+    this._accessoriesRaf = requestAnimationFrame(tick);
+  }
+
+  _stopAccessoriesPreviewLoop() {
+    if (this._accessoriesRaf !== null) {
+      cancelAnimationFrame(this._accessoriesRaf);
+      this._accessoriesRaf = null;
+    }
   }
 
   _syncConnectivity() {
@@ -695,5 +845,15 @@ export class GameUI {
     }
     if (this.els.iconSoundOn) this.els.iconSoundOn.hidden = muted;
     if (this.els.iconSoundOff) this.els.iconSoundOff.hidden = !muted;
+
+    if (this.els.btnAccessories) {
+      const equippedHat = isValidAccessoryId(s.equippedHat) ? s.equippedHat : 'none';
+      const hasHat = equippedHat !== 'none';
+      this.els.btnAccessories.classList.toggle('is-active', hasHat);
+      this.els.btnAccessories.setAttribute(
+        'aria-label',
+        hasHat ? `Kiegészítők (${getAccessoryById(equippedHat).name})` : 'Kiegészítők'
+      );
+    }
   }
 }
