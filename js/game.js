@@ -393,7 +393,7 @@ export class PastureGame {
     this.alpaca.animName = 'idle_profile';
     this.alpaca.animTime = 0;
     this.alpaca.earOverride = null;
-    this._showThought('Good morning!', 3.6);
+    this._showThought('Jó reggelt!', 3.6);
   }
 
   _triggerPet(playSound) {
@@ -520,7 +520,7 @@ export class PastureGame {
       this.alpaca.animTime = 0;
       this.alpaca.modeTimer = 0.55;
       this.alpaca.earOverride = 'alert';
-      this._showThought('So breezy and fresh!', 3.6);
+      this._showThought('Milyen szellős és friss!', 3.6);
       this.onStateChange();
       return true;
     }
@@ -607,31 +607,31 @@ export class PastureGame {
     const reminders = [];
     const t = GAME_CONFIG.thresholds.reminderStat;
     if (this.state.hunger < t) {
-      reminders.push('My tummy is rumbling...', 'Could eat some hay!');
+      reminders.push('Korog a pocakom...', 'Ennék egy kis szénát!');
     }
     if (this.state.thirst < t) {
-      reminders.push('So thirsty...', 'Need fresh water!');
+      reminders.push('Nagyon szomjas vagyok...', 'Friss vizet kérek!');
     }
     if (this.state.happiness < t) {
-      reminders.push('Feeling a bit lonely...', 'Want to play or find a cat?');
+      reminders.push('Kicsit magányos vagyok...', 'Játszunk, vagy keressünk cicát?');
     }
     if (this.state.fleece >= GAME_CONFIG.thresholds.shearHighlight) {
-      reminders.push('So fluffy and warm! Time for a trim?');
+      reminders.push('Olyan bolyhos és meleg! Ideje nyírni?');
     }
 
     if (reminders.length > 0 && Math.random() < 0.72) {
       return reminders[Math.floor(Math.random() * reminders.length)];
     }
 
-    // "Where am I?" is the signature frequent idle thought
+    // "Hol vagyok?" is the signature frequent idle thought
     if (Math.random() < 0.48) {
-      return 'Where am I?';
+      return 'Hol vagyok?';
     }
     const cozyPool = [
-      '*sniff sniff*',
-      'Nice breeze...',
-      'Cloud looks like grass',
-      'Mmm... clover'
+      '*szimat-szimat*',
+      'Kellemes szellő...',
+      'Az a felhő olyan, mint a fű',
+      'Mmm... lóhere'
     ];
     return cozyPool[Math.floor(Math.random() * cozyPool.length)];
   }
@@ -901,7 +901,7 @@ export class PastureGame {
         this.alpaca.earOverride = 'alert';
         this._spawnHearts(4);
         this.audio.playChime();
-        this._showThought('Ooh, a kitty!', 3.4);
+        this._showThought('Ó, egy cica!', 3.4);
       }
     } else if (ev.phase === 'curious_watch') {
       const targetCam = this.alpaca.worldX + ev.dir * (60 * this.alpaca.scale);

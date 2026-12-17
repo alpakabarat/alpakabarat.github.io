@@ -183,7 +183,7 @@ export class GameUI {
     const muted = this.audio.isMuted();
     if (this.els.btnMute) {
       this.els.btnMute.setAttribute('aria-pressed', String(muted));
-      this.els.btnMute.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+      this.els.btnMute.setAttribute('aria-label', muted ? 'Hang bekapcsolása' : 'Hang némítása');
     }
     if (this.els.iconSoundOn) this.els.iconSoundOn.hidden = muted;
     if (this.els.iconSoundOff) this.els.iconSoundOff.hidden = !muted;

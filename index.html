@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="hu">
   <head>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>Alpaca friend</title>
+    <title>Alpaka barát</title>
     <meta
       name="description"
-      content="Care for your cozy storybook alpaca in a sunlit and moonlit pasture."
+      content="Gondoskodj a cuki, mesebeli alpakádról egy napsütötte és holdfényes legelőn."
     />
-    <meta property="og:title" content="Alpaca friend" />
+    <meta property="og:title" content="Alpaka barát" />
     <meta
       property="og:description"
-      content="Care for your cozy storybook alpaca in a sunlit and moonlit pasture."
+      content="Gondoskodj a cuki, mesebeli alpakádról egy napsütötte és holdfényes legelőn."
     />
     <meta property="og:type" content="website" />
 
@@ -22,7 +22,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Alpaca" />
+    <meta name="apple-mobile-web-app-title" content="Alpaka" />
 
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
@@ -36,13 +36,13 @@
       <canvas
         id="pasture-canvas"
         class="pasture-canvas"
-        aria-label="Interactive alpaca pasture"
+        aria-label="Interaktív alpakalegelő"
       ></canvas>
 
       <!-- Top HUD Overlay -->
-      <header class="hud-top" aria-label="Companion status">
+      <header class="hud-top" aria-label="Társ állapota">
         <div class="hud-header-row">
-          <h1 class="brand-title">Alpaca friend</h1>
+          <h1 class="brand-title">Alpaka barát</h1>
 
           <div class="hud-utility-actions">
             <button
@@ -50,7 +50,7 @@
               type="button"
               class="icon-action-btn install-btn"
               hidden
-              aria-label="Install Alpaca friend app"
+              aria-label="Az Alpaka barát alkalmazás telepítése"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -62,14 +62,14 @@
                   stroke-linejoin="round"
                 />
               </svg>
-              <span>Install</span>
+              <span>Telepítés</span>
             </button>
 
             <button
               id="btn-mute"
               type="button"
               class="icon-action-btn"
-              aria-label="Toggle sound"
+              aria-label="Hang ki- és bekapcsolása"
               aria-pressed="false"
             >
               <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
@@ -96,7 +96,7 @@
           </div>
         </div>
 
-        <div class="stats-grid" role="region" aria-label="Care meters">
+        <div class="stats-grid" role="region" aria-label="Gondozási mérők">
           <div class="stat-item" data-stat="hunger">
             <div class="stat-label-row">
               <span class="stat-name">
@@ -116,7 +116,7 @@
                     stroke-linecap="round"
                   />
                 </svg>
-                Hunger
+                Éhség
               </span>
               <span id="val-hunger" class="stat-value">100%</span>
             </div>
@@ -137,7 +137,7 @@
                     stroke-linejoin="round"
                   />
                 </svg>
-                Thirst
+                Szomj
               </span>
               <span id="val-thirst" class="stat-value">100%</span>
             </div>
@@ -158,7 +158,7 @@
                     stroke-linejoin="round"
                   />
                 </svg>
-                Happy
+                Kedv
               </span>
               <span id="val-happiness" class="stat-value">100%</span>
             </div>
@@ -179,7 +179,7 @@
                     stroke-linejoin="round"
                   />
                 </svg>
-                Fleece
+                Gyapjú
               </span>
               <span id="val-fleece" class="stat-value">0%</span>
             </div>
@@ -201,16 +201,16 @@
             stroke-linejoin="round"
           />
         </svg>
-        <span>Sleeping (22:00 – 08:00)</span>
+        <span>Alvás (22:00 – 08:00)</span>
       </div>
 
       <!-- Offline Indicator -->
       <div id="offline-banner" class="offline-banner" hidden role="status">
-        Offline mode — progress saved locally
+        Offline mód — a haladás helyben mentve
       </div>
 
       <!-- Bottom Action Dock -->
-      <nav class="action-dock" aria-label="Care actions">
+      <nav class="action-dock" aria-label="Gondozási műveletek">
         <button id="btn-feed" type="button" class="care-btn" data-action="feed">
           <span class="care-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24">
@@ -230,7 +230,7 @@
               />
             </svg>
           </span>
-          <span class="care-label">Feed</span>
+          <span class="care-label">Etetés</span>
         </button>
 
         <button id="btn-water" type="button" class="care-btn" data-action="water">
@@ -245,7 +245,7 @@
               />
             </svg>
           </span>
-          <span class="care-label">Water</span>
+          <span class="care-label">Itatás</span>
         </button>
 
         <button id="btn-play" type="button" class="care-btn" data-action="play">
@@ -268,7 +268,7 @@
               />
             </svg>
           </span>
-          <span class="care-label">Play</span>
+          <span class="care-label">Játék</span>
         </button>
 
         <button id="btn-cat" type="button" class="care-btn" data-action="cat">
@@ -285,7 +285,7 @@
               <circle cx="14.5" cy="11.5" r="1" fill="currentColor" />
             </svg>
           </span>
-          <span class="care-label">Find Cat</span>
+          <span class="care-label">Cica</span>
         </button>
 
         <button id="btn-shear" type="button" class="care-btn" data-action="shear">
@@ -316,7 +316,7 @@
               />
             </svg>
           </span>
-          <span class="care-label">Shear</span>
+          <span class="care-label">Nyírás</span>
         </button>
       </nav>
 
@@ -330,16 +330,16 @@
         aria-labelledby="ios-modal-title"
       >
         <div class="modal-card">
-          <h2 id="ios-modal-title" class="modal-title">Install Alpaca friend</h2>
+          <h2 id="ios-modal-title" class="modal-title">Alpaka barát telepítése</h2>
           <p class="modal-copy">
-            Add Alpaca friend to your home screen for full-screen offline play:
+            Add hozzá az Alpaka barátot a kezdőképernyődhöz a teljes képernyős, offline játékhoz:
           </p>
           <ol class="modal-steps">
-            <li>Tap the <strong>Share</strong> icon in Safari's toolbar.</li>
-            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+            <li>Koppints a <strong>Megosztás</strong> ikonra a Safari eszköztárán.</li>
+            <li>Görgess le, és koppints a <strong>Főképernyőhöz adás</strong> gombra.</li>
           </ol>
           <button id="btn-close-ios-modal" type="button" class="modal-close-btn">
-            Got it
+            Rendben
           </button>
         </div>
       </div>

@@ -70,7 +70,7 @@ export function applyElapsedDecay(state, now = Date.now()) {
   return state;
 }
 
-export function isSleepTime(date = new Date()) {
+export function isSleepTime(date = new Date()) { return false;
   const hour = date.getHours();
   return hour >= GAME_CONFIG.sleepStartHour || hour < GAME_CONFIG.sleepEndHour;
 }

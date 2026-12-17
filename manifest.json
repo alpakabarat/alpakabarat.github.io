@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Alpaca friend",
-  "short_name": "Alpaca",
-  "description": "Care for your cozy storybook alpaca in a sunlit and moonlit pasture.",
+  "name": "Alpaka barát",
+  "short_name": "Alpaka",
+  "description": "Gondoskodj a cuki, mesebeli alpakádról egy napsütötte és holdfényes legelőn.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
