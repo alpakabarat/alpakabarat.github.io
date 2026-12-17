@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpaca-friend-v9';
+const CACHE_NAME = 'alpaca-friend-v10';
 
 const APP_SHELL_ASSETS = [
   './',

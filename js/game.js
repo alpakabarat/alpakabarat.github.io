@@ -3,7 +3,6 @@ import {
   applyElapsedDecay,
   getFleeceTier,
   isGrumpy,
-  isNightTime,
   isSleepTime,
   saveState
 } from './storage.js';
@@ -14,6 +13,199 @@ function clamp(v, min, max) {
 
 function randRange(min, max) {
   return min + Math.random() * (max - min);
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function lerpNum(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function lerpColor(hexA, hexB, t, alpha = 1) {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const r = Math.round(lerpNum(a[0], b[0], t));
+  const g = Math.round(lerpNum(a[1], b[1], t));
+  const bl = Math.round(lerpNum(a[2], b[2], t));
+  if (alpha < 0.999) {
+    return `rgba(${r}, ${g}, ${bl}, ${clamp(alpha, 0, 1).toFixed(3)})`;
+  }
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+const DAY_KEYFRAMES = [
+  {
+    t: 0.0,
+    skyTop: '#6EA5D8', skyMid: '#F5C4AC', skyBot: '#FFE0B0',
+    cloudHex: '#FFEAD7', cloudAlpha: 0.88, starAlpha: 0.06,
+    hillBack: '#9AC98E', hillFront: '#83B877',
+    fenceFill: '#D6B494', fenceStroke: '#83644F',
+    grassTop: '#83C474', grassMid: '#70B264', grassBot: '#5D9C53', tuft: '#55944A',
+    horizonLine: 0.24, nightFactor: 0.12,
+    glowHex: '#FFBA84', glowAlpha: 0.42, glowSide: 0.14
+  },
+  {
+    t: 0.09,
+    skyTop: '#BDE3F8', skyMid: '#ECF4E0', skyBot: '#FDF2D4',
+    cloudHex: '#FFFDF8', cloudAlpha: 0.9, starAlpha: 0.0,
+    hillBack: '#B7E2A5', hillFront: '#9ED68B',
+    fenceFill: '#DFC3A5', fenceStroke: '#8A6B55',
+    grassTop: '#8AD07C', grassMid: '#76BE69', grassBot: '#5FA756', tuft: '#589C4E',
+    horizonLine: 0.22, nightFactor: 0.0,
+    glowHex: '#FFE8B0', glowAlpha: 0.08, glowSide: 0.2
+  },
+  {
+    t: 0.5,
+    skyTop: '#CBEAF9', skyMid: '#F5F6DF', skyBot: '#FDF2D6',
+    cloudHex: '#FFFDF8', cloudAlpha: 0.9, starAlpha: 0.0,
+    hillBack: '#B7E2A5', hillFront: '#9ED68B',
+    fenceFill: '#DFC3A5', fenceStroke: '#8A6B55',
+    grassTop: '#8AD07C', grassMid: '#76BE69', grassBot: '#5FA756', tuft: '#589C4E',
+    horizonLine: 0.22, nightFactor: 0.0,
+    glowHex: '#FFF0C2', glowAlpha: 0.0, glowSide: 0.5
+  },
+  {
+    t: 0.78,
+    skyTop: '#A4CEE9', skyMid: '#F8DFB8', skyBot: '#FDDBA2',
+    cloudHex: '#FFEED4', cloudAlpha: 0.9, starAlpha: 0.0,
+    hillBack: '#ABD492', hillFront: '#93C67A',
+    fenceFill: '#DDB78F', fenceStroke: '#836049',
+    grassTop: '#85C56F', grassMid: '#71B25E', grassBot: '#5B9A4D', tuft: '#539045',
+    horizonLine: 0.24, nightFactor: 0.0,
+    glowHex: '#FFD08A', glowAlpha: 0.22, glowSide: 0.78
+  },
+  {
+    t: 0.9,
+    skyTop: '#596BA6', skyMid: '#DE9292', skyBot: '#F7C18A',
+    cloudHex: '#FFD5BE', cloudAlpha: 0.82, starAlpha: 0.16,
+    hillBack: '#7A9A75', hillFront: '#658862',
+    fenceFill: '#BB9378', fenceStroke: '#6D5040',
+    grassTop: '#6AA260', grassMid: '#599052', grassBot: '#487C45', tuft: '#477E43',
+    horizonLine: 0.28, nightFactor: 0.28,
+    glowHex: '#FF9A6C', glowAlpha: 0.45, glowSide: 0.86
+  },
+  {
+    t: 0.97,
+    skyTop: '#2B3768', skyMid: '#685582', skyBot: '#B87678',
+    cloudHex: '#B895AA', cloudAlpha: 0.5, starAlpha: 0.68,
+    hillBack: '#425C57', hillFront: '#36504B',
+    fenceFill: '#786155', fenceStroke: '#51413A',
+    grassTop: '#45705A', grassMid: '#385E4D', grassBot: '#2B4D40', tuft: '#477558',
+    horizonLine: 0.35, nightFactor: 0.74,
+    glowHex: '#E57A74', glowAlpha: 0.24, glowSide: 0.9
+  },
+  {
+    t: 1.0,
+    skyTop: '#1A2345', skyMid: '#293660', skyBot: '#444976',
+    cloudHex: '#8C9AC7', cloudAlpha: 0.3, starAlpha: 0.9,
+    hillBack: '#2F4D4C', hillFront: '#274341',
+    fenceFill: '#5D4D46', fenceStroke: '#463935',
+    grassTop: '#365D4C', grassMid: '#2B4E42', grassBot: '#203B33', tuft: '#487660',
+    horizonLine: 0.4, nightFactor: 0.94,
+    glowHex: '#C46C7C', glowAlpha: 0.08, glowSide: 0.9
+  }
+];
+
+const NIGHT_KEYFRAMES = [
+  {
+    t: 0.0,
+    skyTop: '#1A2345', skyMid: '#293660', skyBot: '#444976',
+    cloudHex: '#8C9AC7', cloudAlpha: 0.3, starAlpha: 0.9,
+    hillBack: '#2F4D4C', hillFront: '#274341',
+    fenceFill: '#5D4D46', fenceStroke: '#463935',
+    grassTop: '#365D4C', grassMid: '#2B4E42', grassBot: '#203B33', tuft: '#487660',
+    horizonLine: 0.4, nightFactor: 0.94,
+    glowHex: '#C46C7C', glowAlpha: 0.08, glowSide: 0.9
+  },
+  {
+    t: 0.1,
+    skyTop: '#141C38', skyMid: '#222E54', skyBot: '#33426E',
+    cloudHex: '#8294C4', cloudAlpha: 0.23, starAlpha: 1.0,
+    hillBack: '#2C4948', hillFront: '#24403E',
+    fenceFill: '#5A4A43', fenceStroke: '#453834',
+    grassTop: '#345A4A', grassMid: '#294B40', grassBot: '#1F3A32', tuft: '#47745E',
+    horizonLine: 0.4, nightFactor: 1.0,
+    glowHex: '#506090', glowAlpha: 0.0, glowSide: 0.5
+  },
+  {
+    t: 0.5,
+    skyTop: '#111832', skyMid: '#1D284C', skyBot: '#2D3C66',
+    cloudHex: '#7B8DBC', cloudAlpha: 0.2, starAlpha: 1.0,
+    hillBack: '#294545', hillFront: '#213C3B',
+    fenceFill: '#564740', fenceStroke: '#423632',
+    grassTop: '#315546', grassMid: '#26473C', grassBot: '#1C362E', tuft: '#446F5A',
+    horizonLine: 0.4, nightFactor: 1.0,
+    glowHex: '#506090', glowAlpha: 0.0, glowSide: 0.5
+  },
+  {
+    t: 0.85,
+    skyTop: '#172040', skyMid: '#27345C', skyBot: '#3E4C78',
+    cloudHex: '#8897C4', cloudAlpha: 0.26, starAlpha: 0.94,
+    hillBack: '#2F4D4C', hillFront: '#274341',
+    fenceFill: '#5D4D46', fenceStroke: '#463935',
+    grassTop: '#365D4C', grassMid: '#2B4E42', grassBot: '#203B33', tuft: '#487660',
+    horizonLine: 0.38, nightFactor: 0.95,
+    glowHex: '#7A5B7B', glowAlpha: 0.05, glowSide: 0.14
+  },
+  {
+    t: 0.95,
+    skyTop: '#2E3A67', skyMid: '#6E618D', skyBot: '#CF8A8C',
+    cloudHex: '#DDB6C5', cloudAlpha: 0.64, starAlpha: 0.42,
+    hillBack: '#55706B', hillFront: '#476359',
+    fenceFill: '#907768', fenceStroke: '#604B3E',
+    grassTop: '#578668', grassMid: '#48755C', grassBot: '#3A624E', tuft: '#4F825C',
+    horizonLine: 0.3, nightFactor: 0.55,
+    glowHex: '#EE9E86', glowAlpha: 0.3, glowSide: 0.14
+  },
+  {
+    t: 1.0,
+    skyTop: '#6EA5D8', skyMid: '#F5C4AC', skyBot: '#FFE0B0',
+    cloudHex: '#FFEAD7', cloudAlpha: 0.88, starAlpha: 0.06,
+    hillBack: '#9AC98E', hillFront: '#83B877',
+    fenceFill: '#D6B494', fenceStroke: '#83644F',
+    grassTop: '#83C474', grassMid: '#70B264', grassBot: '#5D9C53', tuft: '#55944A',
+    horizonLine: 0.24, nightFactor: 0.12,
+    glowHex: '#FFBA84', glowAlpha: 0.42, glowSide: 0.14
+  }
+];
+
+function sampleAtmosphere(keyframes, progress) {
+  const t = clamp(progress, 0, 1);
+  let a = keyframes[0];
+  let b = keyframes[keyframes.length - 1];
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    if (t >= keyframes[i].t && t <= keyframes[i + 1].t) {
+      a = keyframes[i];
+      b = keyframes[i + 1];
+      break;
+    }
+  }
+  const span = Math.max(0.0001, b.t - a.t);
+  const k = clamp((t - a.t) / span, 0, 1);
+  return {
+    skyTop: lerpColor(a.skyTop, b.skyTop, k),
+    skyMid: lerpColor(a.skyMid, b.skyMid, k),
+    skyBot: lerpColor(a.skyBot, b.skyBot, k),
+    cloudColor: lerpColor(a.cloudHex, b.cloudHex, k, lerpNum(a.cloudAlpha, b.cloudAlpha, k)),
+    starAlpha: lerpNum(a.starAlpha, b.starAlpha, k),
+    hillBack: lerpColor(a.hillBack, b.hillBack, k),
+    hillFront: lerpColor(a.hillFront, b.hillFront, k),
+    fenceFill: lerpColor(a.fenceFill, b.fenceFill, k),
+    fenceStroke: lerpColor(a.fenceStroke, b.fenceStroke, k),
+    grassTop: lerpColor(a.grassTop, b.grassTop, k),
+    grassMid: lerpColor(a.grassMid, b.grassMid, k),
+    grassBot: lerpColor(a.grassBot, b.grassBot, k),
+    tuft: lerpColor(a.tuft, b.tuft, k),
+    horizonLineAlpha: lerpNum(a.horizonLine, b.horizonLine, k),
+    nightFactor: lerpNum(a.nightFactor, b.nightFactor, k),
+    glowColor: lerpColor(a.glowHex, b.glowHex, k, lerpNum(a.glowAlpha, b.glowAlpha, k)),
+    glowZero: lerpColor(a.glowHex, b.glowHex, k, 0),
+    glowAlpha: lerpNum(a.glowAlpha, b.glowAlpha, k),
+    glowSide: lerpNum(a.glowSide, b.glowSide, k)
+  };
 }
 
 export class PastureGame {
@@ -768,11 +960,11 @@ export class PastureGame {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    const night = isNightTime();
+    const nowDate = new Date();
     const horizonY = this._getHorizonY();
     const groundY = this._getGroundY();
 
-    this._drawPasture(ctx, night, horizonY, timeSec);
+    this._drawPasture(ctx, nowDate, horizonY, timeSec);
     this._drawPropsAndCat(ctx, groundY);
 
     // Determine ear state from mood/override
@@ -806,62 +998,133 @@ export class PastureGame {
     ctx.restore();
   }
 
-  _drawPasture(ctx, night, groundY, timeSec) {
+  _getMoonCanvas() {
+    if (this._moonCanvas) return this._moonCanvas;
+    const c = document.createElement('canvas');
+    c.width = 88;
+    c.height = 88;
+    const mctx = c.getContext('2d');
+    mctx.fillStyle = '#FFF3C4';
+    mctx.beginPath();
+    mctx.arc(44, 44, 22, 0, Math.PI * 2);
+    mctx.fill();
+    mctx.globalCompositeOperation = 'destination-out';
+    mctx.beginPath();
+    mctx.arc(52, 39, 19, 0, Math.PI * 2);
+    mctx.fill();
+    mctx.globalCompositeOperation = 'source-over';
+    this._moonCanvas = c;
+    return c;
+  }
+
+  _getSkyState(nowDate) {
+    const hourFloat =
+      nowDate.getHours() +
+      nowDate.getMinutes() / 60 +
+      nowDate.getSeconds() / 3600;
+
+    const wakeHour = GAME_CONFIG.sleepEndHour;
+    const sleepHour = GAME_CONFIG.sleepStartHour;
+    const dayLen = ((sleepHour - wakeHour + 24) % 24) || 14;
+    const nightLen = (24 - dayLen) || 10;
+    const sleeping = isSleepTime(nowDate);
+
+    if (sleeping) {
+      const hoursSinceSleep = (hourFloat - sleepHour + 24) % 24;
+      const nightProgress = clamp(hoursSinceSleep / nightLen, 0, 1);
+      return {
+        isNight: true,
+        progress: nightProgress,
+        ...sampleAtmosphere(NIGHT_KEYFRAMES, nightProgress)
+      };
+    }
+
+    const hoursSinceWake = (hourFloat - wakeHour + 24) % 24;
+    const dayProgress = clamp(hoursSinceWake / dayLen, 0, 1);
+    return {
+      isNight: false,
+      progress: dayProgress,
+      ...sampleAtmosphere(DAY_KEYFRAMES, dayProgress)
+    };
+  }
+
+  _drawPasture(ctx, nowDate, groundY, timeSec) {
     const w = this.width;
     const h = this.height;
+    const skyState = this._getSkyState(nowDate);
 
-    // 1. Sky gradient
+    // 1. Time-of-day sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-    if (night) {
-      sky.addColorStop(0, '#18213D');
-      sky.addColorStop(0.65, '#29355C');
-      sky.addColorStop(1, '#3D4C78');
-    } else {
-      sky.addColorStop(0, '#CBEAF9');
-      sky.addColorStop(0.65, '#F5F6DF');
-      sky.addColorStop(1, '#FDF2D6');
-    }
+    sky.addColorStop(0, skyState.skyTop);
+    sky.addColorStop(0.6, skyState.skyMid);
+    sky.addColorStop(1, skyState.skyBot);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, groundY + 4);
 
-    // 2. Stars & Moon (Night) OR Sun (Day)
-    if (night) {
+    // Soft dawn / golden-hour / sunset horizon glow
+    if (skyState.glowAlpha > 0.01) {
+      const gx = w * skyState.glowSide;
+      const gy = groundY - 8;
+      const r = Math.max(w * 0.55, 220);
+      const glow = ctx.createRadialGradient(gx, gy, 8, gx, gy, r);
+      glow.addColorStop(0, skyState.glowColor);
+      glow.addColorStop(1, skyState.glowZero);
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, groundY + 4);
+    }
+
+    // 2. Stars (night + twilight fade) and Sun / Moon arc
+    if (skyState.starAlpha > 0.01) {
       for (const s of this.stars) {
         const sx = ((s.x - this.cameraX * 0.04) % w + w) % w;
         const sy = s.y * groundY;
-        const twinkle = 0.45 + 0.55 * Math.sin(timeSec * 2 + s.phase);
+        const twinkle = (0.45 + 0.55 * Math.sin(timeSec * 2 + s.phase)) * skyState.starAlpha;
         ctx.fillStyle = `rgba(255, 248, 220, ${twinkle.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Cozy crescent moon
-      const mx = w * 0.82;
-      const my = h * 0.2;
+    }
+
+    if (skyState.isNight) {
+      // Crescent moon rises at sleep start (22:00) and sets at sleep end (08:00)
+      const p = skyState.progress;
+      const arc = Math.sin(p * Math.PI);
+      const mx = w * (0.12 + 0.76 * p);
+      const peakY = Math.max(76, h * 0.16);
+      const my = groundY - 6 - arc * Math.max(40, groundY - 6 - peakY);
+      const moonAlpha = clamp(arc * 4.2, 0.25, 1);
+
+      ctx.save();
+      ctx.globalAlpha = moonAlpha;
       ctx.fillStyle = 'rgba(255, 245, 200, 0.16)';
       ctx.beginPath();
       ctx.arc(mx, my, 36, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#FFF3C4';
-      ctx.beginPath();
-      ctx.arc(mx, my, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#243055';
-      ctx.beginPath();
-      ctx.arc(mx + 8, my - 5, 19, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.drawImage(this._getMoonCanvas(), mx - 44, my - 44);
+      ctx.restore();
     } else {
-      // Warm soft storybook sun
-      const sunX = w * 0.82;
-      const sunY = h * 0.2;
-      ctx.fillStyle = 'rgba(255, 232, 160, 0.35)';
+      // Sun rises when sleep ends (08:00) and sets when sleep begins (22:00)
+      const p = skyState.progress;
+      const arc = Math.sin(p * Math.PI);
+      const sunX = w * (0.1 + 0.8 * p);
+      const peakY = Math.max(72, h * 0.15);
+      const sunY = groundY - 6 - arc * Math.max(40, groundY - 6 - peakY);
+      const sunWarmT = clamp(arc / 0.35, 0, 1);
+      const sunColor = lerpColor('#FFA972', '#FFE494', sunWarmT);
+      const haloColor = lerpColor('#FFAD78', '#FFE8A0', sunWarmT, 0.36);
+
+      ctx.save();
+      ctx.globalAlpha = clamp(arc * 4.5, 0.3, 1);
+      ctx.fillStyle = haloColor;
       ctx.beginPath();
       ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#FFE494';
+      ctx.fillStyle = sunColor;
       ctx.beginPath();
       ctx.arc(sunX, sunY, 27, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     // 3. Drifting pastel clouds (parallax 0.12)
@@ -872,7 +1135,7 @@ export class PastureGame {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(c.scale, c.scale);
-      ctx.fillStyle = night ? 'rgba(130, 148, 196, 0.25)' : 'rgba(255, 253, 248, 0.88)';
+      ctx.fillStyle = skyState.cloudColor;
       ctx.beginPath();
       ctx.arc(-22, 4, 16, 0, Math.PI * 2);
       ctx.arc(0, -4, 22, 0, Math.PI * 2);
@@ -882,7 +1145,7 @@ export class PastureGame {
       ctx.restore();
     }
 
-    // 4. Distant rolling hills (parallax 0.25)
+    // 4. Distant rolling hills (parallax 0.25 & 0.45)
     this._drawHillBand(
       ctx,
       groundY - 46,
@@ -890,7 +1153,7 @@ export class PastureGame {
       this.cameraX * 0.25,
       26,
       0.0055,
-      night ? '#2E4C4A' : '#B7E2A5'
+      skyState.hillBack
     );
     this._drawHillBand(
       ctx,
@@ -899,15 +1162,15 @@ export class PastureGame {
       this.cameraX * 0.45,
       16,
       0.0075,
-      night ? '#274340' : '#9ED68B'
+      skyState.hillFront
     );
 
     // 5. Wooden pasture fence (parallax 0.65)
     const fenceStep = 92;
     const fenceStart = Math.floor((this.cameraX * 0.65 - w) / fenceStep) * fenceStep;
     const fenceEnd = this.cameraX * 0.65 + w + fenceStep;
-    ctx.strokeStyle = night ? '#483B37' : '#8A6B55';
-    ctx.fillStyle = night ? '#5A4A43' : '#DFC3A5';
+    ctx.strokeStyle = skyState.fenceStroke;
+    ctx.fillStyle = skyState.fenceFill;
     ctx.lineWidth = 2;
 
     // Horizontal rails
@@ -927,19 +1190,14 @@ export class PastureGame {
 
     // 6. Main meadow foreground grass
     const grass = ctx.createLinearGradient(0, groundY - 6, 0, h);
-    if (night) {
-      grass.addColorStop(0, '#365D4C');
-      grass.addColorStop(1, '#203B33');
-    } else {
-      grass.addColorStop(0, '#8AD07C');
-      grass.addColorStop(0.5, '#76BE69');
-      grass.addColorStop(1, '#5FA756');
-    }
+    grass.addColorStop(0, skyState.grassTop);
+    grass.addColorStop(0.5, skyState.grassMid);
+    grass.addColorStop(1, skyState.grassBot);
     ctx.fillStyle = grass;
     ctx.fillRect(0, groundY - 4, w, h - groundY + 4);
 
     // Subtle meadow horizon line
-    ctx.strokeStyle = night ? 'rgba(20, 35, 30, 0.4)' : 'rgba(92, 73, 62, 0.22)';
+    ctx.strokeStyle = lerpColor('#5C493E', '#14231E', skyState.nightFactor, skyState.horizonLineAlpha);
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, groundY - 4);
@@ -950,6 +1208,10 @@ export class PastureGame {
     const tuftStep = 76;
     const startWorld = Math.floor((this.cameraX - w / 2 - 80) / tuftStep) * tuftStep;
     const endWorld = this.cameraX + w / 2 + 80;
+    const flowerDay = ['#FFF8D2', '#FFD4DF', '#D6ECFF'];
+    const flowerNight = ['#C2C6E8', '#E2C4D4', '#B9CBE8'];
+    const flowerCenter = lerpColor('#F3BE4B', '#E8CA7A', skyState.nightFactor);
+
     for (let wx = startWorld; wx <= endWorld; wx += tuftStep) {
       const sx = this._worldToScreenX(wx);
       const seed = Math.abs(Math.sin(wx * 0.173));
@@ -957,7 +1219,7 @@ export class PastureGame {
       if (sy > h - 85) continue;
 
       // Grass blades
-      ctx.strokeStyle = night ? '#487660' : '#589C4E';
+      ctx.strokeStyle = skyState.tuft;
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -971,12 +1233,12 @@ export class PastureGame {
 
       // Tiny pastel wildflower on ~half of tufts
       if (seed > 0.42) {
-        const flowerColors = night ? ['#C2C6E8', '#E2C4D4'] : ['#FFF8D2', '#FFD4DF', '#D6ECFF'];
-        ctx.fillStyle = flowerColors[Math.floor(seed * 10) % flowerColors.length];
+        const idx = Math.floor(seed * 10) % flowerDay.length;
+        ctx.fillStyle = lerpColor(flowerDay[idx], flowerNight[idx], skyState.nightFactor);
         ctx.beginPath();
         ctx.arc(sx + 10, sy - 3, 3.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = night ? '#E8CA7A' : '#F3BE4B';
+        ctx.fillStyle = flowerCenter;
         ctx.beginPath();
         ctx.arc(sx + 10, sy - 3, 1.5, 0, Math.PI * 2);
         ctx.fill();
