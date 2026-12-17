@@ -1,5 +1,11 @@
 import { ASSETS_CONFIG } from './config.js';
-import { drawAccessoryHat, getAccessoryById, getHatAnchor } from './accessories.js';
+import {
+  drawAccessoryGlasses,
+  drawAccessoryHat,
+  getAccessoryById,
+  getGlassesAnchor,
+  getHatAnchor
+} from './accessories.js';
 
 const PALETTE = {
   outline: '#5C493E',
@@ -798,7 +804,10 @@ export class SpriteSystem {
       : Math.min(sheet.frameCount - 1, raw);
   }
 
-  drawAlpaca(ctx, { tier, animName, animTime, earState, hatId = 'none', x, y, scale = 1, flipX = false, grumpy = false }) {
+  drawAlpaca(
+    ctx,
+    { tier, animName, animTime, earState, hatId = 'none', glassesId = 'none', x, y, scale = 1, flipX = false, grumpy = false }
+  ) {
     const sheet = this.sheets.alpaca[tier]?.[animName];
     if (!sheet || !sheet.image) return { headX: x, headY: y - 90 * scale };
 
@@ -927,6 +936,43 @@ export class SpriteSystem {
       }
     }
 
+    // Composite equipped sunglasses over eyes with pose- & perspective-accurate anchors
+    if (glassesId && glassesId !== 'none') {
+      if (sheet.isCustom) {
+        const glassesAnchor = getGlassesAnchor(tier, animName, frame);
+        const gx = originX + glassesAnchor.x * drawW;
+        const gy = originY + glassesAnchor.y * drawH;
+        const radius = 15.5 * scale * glassesAnchor.scale;
+
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(glassesAnchor.rot);
+        drawAccessoryGlasses(ctx, glassesId, {
+          radius,
+          persp: glassesAnchor.persp
+        });
+        ctx.restore();
+      } else if (anchor) {
+        const ang = anchor.earAngle || 0;
+        const eyeOffX = anchor.facingFront ? 2 : 7;
+        const eyeOffY = animName === 'sleep' ? 12 : 15.5;
+        const gx =
+          originX +
+          ((anchor.earAnchorX + Math.cos(ang) * eyeOffX - Math.sin(ang) * eyeOffY) / 160) * drawW;
+        const gy =
+          originY +
+          ((anchor.earAnchorY + Math.sin(ang) * eyeOffX + Math.cos(ang) * eyeOffY) / 160) * drawH;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(ang);
+        drawAccessoryGlasses(ctx, glassesId, {
+          radius: 13.5 * scale,
+          persp: anchor.facingFront ? 1.0 : 0
+        });
+        ctx.restore();
+      }
+    }
+
     ctx.restore();
 
     const hatTallness = (getAccessoryById(hatId).tallness || 0) * scale;
@@ -1008,7 +1054,7 @@ export class SpriteSystem {
     ctx.restore();
   }
 
-  drawAlpacaPortrait(canvas, tier = 'medium', hatId = 'none', animTime = 0) {
+  drawAlpacaPortrait(canvas, tier = 'medium', hatId = 'none', animTime = 0, glassesId = 'none') {
     if (!canvas) return;
     const sheet =
       this.sheets.alpaca[tier]?.look_at_player ||
@@ -1041,6 +1087,7 @@ export class SpriteSystem {
     const cropH = frameH * (sheet.isCustom ? 0.62 : 0.56);
 
     const hasHat = Boolean(hatId && hatId !== 'none');
+    const hasGlasses = Boolean(glassesId && glassesId !== 'none');
     const pad = w * 0.04;
     const topHeadroom = hasHat ? h * 0.09 : 0;
     const dstSize = w - pad * 2 - topHeadroom;
@@ -1090,6 +1137,40 @@ export class SpriteSystem {
             radius: 14 * (dstW / cropW),
             animTime,
             front: true
+          });
+          ctx.restore();
+        }
+      }
+    }
+
+    if (hasGlasses) {
+      if (sheet.isCustom) {
+        const glassesAnchor = getGlassesAnchor(tier, 'look_at_player', frameIdx);
+        const frameLocalX = glassesAnchor.x * frameW;
+        const frameLocalY = glassesAnchor.y * frameH;
+        const cropOffsetX = frameW * 0.22;
+        const px = dstX + ((frameLocalX - cropOffsetX) / cropW) * dstW;
+        const py = dstY + ((frameLocalY - cropY) / cropH) * dstH;
+        const radius = 44 * glassesAnchor.scale * (dstW / cropW);
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(glassesAnchor.rot);
+        drawAccessoryGlasses(ctx, glassesId, {
+          radius,
+          persp: glassesAnchor.persp
+        });
+        ctx.restore();
+      } else {
+        const anchor = this.earAnchors[tier]?.look_at_player?.[frameIdx];
+        if (anchor) {
+          const px = dstX + ((((anchor.earAnchorX + 2) / 160) * frameW - frameW * 0.24) / cropW) * dstW;
+          const py = dstY + ((((anchor.earAnchorY + 15.5) / 160) * frameH - cropY) / cropH) * dstH;
+          ctx.save();
+          ctx.translate(px, py);
+          drawAccessoryGlasses(ctx, glassesId, {
+            radius: 13.5 * (dstW / cropW),
+            persp: 1.0
           });
           ctx.restore();
         }

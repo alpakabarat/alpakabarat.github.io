@@ -1,4 +1,4 @@
-import { isValidAccessoryId } from './accessories.js';
+import { isValidAccessoryId, isValidGlassesId } from './accessories.js';
 import { GAME_CONFIG } from './config.js';
 
 function clamp(val, min, max) {
@@ -69,7 +69,8 @@ function buildPersistedPayload(state) {
     fleece: Math.round(clamp(state.fleece, 0, 100) * 1000) / 1000,
     lastUpdatedTimestamp: state.lastUpdatedTimestamp,
     muted: Boolean(state.muted),
-    equippedHat: isValidAccessoryId(state.equippedHat) ? state.equippedHat : 'none'
+    equippedHat: isValidAccessoryId(state.equippedHat) ? state.equippedHat : 'none',
+    equippedGlasses: isValidGlassesId(state.equippedGlasses) ? state.equippedGlasses : 'none'
   };
 }
 
@@ -86,7 +87,8 @@ export function createDefaultState(now = Date.now()) {
     fleece: 52,
     lastUpdatedTimestamp: now,
     muted: false,
-    equippedHat: 'none'
+    equippedHat: 'none',
+    equippedGlasses: 'none'
   };
 }
 
@@ -122,7 +124,8 @@ export function loadState() {
       fleece: clamp(Number(parsed.fleece ?? 52), 0, 100),
       lastUpdatedTimestamp: Number(parsed.lastUpdatedTimestamp ?? now),
       muted: Boolean(parsed.muted),
-      equippedHat: isValidAccessoryId(parsed.equippedHat) ? parsed.equippedHat : 'none'
+      equippedHat: isValidAccessoryId(parsed.equippedHat) ? parsed.equippedHat : 'none',
+      equippedGlasses: isValidGlassesId(parsed.equippedGlasses) ? parsed.equippedGlasses : 'none'
     };
     const updated = applyElapsedDecay(state, now);
     mirrorStateToIndexedDB(buildPersistedPayload(updated));

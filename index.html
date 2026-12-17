@@ -81,20 +81,49 @@
               id="btn-accessories"
               type="button"
               class="icon-action-btn accessories-btn"
-              aria-label="Kiegészítők"
+              title="Kiegészítők: kalap és napszemüveg egyszerre"
+              aria-label="Kiegészítők: kalap és napszemüveg testreszabása"
               aria-haspopup="dialog"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
-                  d="M4.5 16.5h15M6.5 16.5l1-6.5c.4-2.5 2.3-4 4.5-4s4.1 1.5 4.5 4l1 6.5"
+                  d="M5 10.5h14M7.2 10.5l.8-4c.4-1.8 2-3 4-3s3.6 1.2 4 3l.8 4"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
+                  stroke-width="1.9"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
-                <circle cx="12" cy="4.2" r="1.4" fill="currentColor" />
+                <circle cx="12" cy="2.6" r="1.1" fill="currentColor" />
+                <rect
+                  x="4.2"
+                  y="14"
+                  width="6.4"
+                  height="4.4"
+                  rx="1.6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                />
+                <rect
+                  x="13.4"
+                  y="14"
+                  width="6.4"
+                  height="4.4"
+                  rx="1.6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                />
+                <path
+                  d="M10.6 15.8h2.8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                />
               </svg>
+              <span id="accessories-btn-label" class="accessories-btn-label">Kiegészítők</span>
             </button>
 
             <button
@@ -507,7 +536,7 @@
         </div>
       </div>
 
-      <!-- Accessories (Hat Picker) Modal -->
+      <!-- Multi-Config Accessories Modal (Hats + Sunglasses) -->
       <div
         id="accessories-modal"
         class="modal-backdrop"
@@ -517,17 +546,52 @@
         aria-labelledby="accessories-modal-title"
       >
         <div class="modal-card modal-card-centered accessories-modal-card">
+          <canvas
+            id="accessories-live-portrait"
+            class="alpaca-portrait accessories-live-portrait"
+            width="224"
+            height="224"
+            aria-label="Az alpakád előnézete a kiválasztott kiegészítőkkel"
+          ></canvas>
           <h2 id="accessories-modal-title" class="modal-title">Kiegészítők</h2>
-          <p class="modal-copy">Válassz egy vidám kalapot az alpakádnak!</p>
-          <div
-            id="accessories-grid"
-            class="accessories-grid"
-            role="radiogroup"
-            aria-label="Kalap kiválasztása"
-          ></div>
-          <button id="btn-close-accessories" type="button" class="modal-close-btn">
-            Bezárás
-          </button>
+          <p class="modal-copy accessories-subtitle">
+            Állíts be kalapot és napszemüveget egyszerre!
+          </p>
+
+          <section class="accessories-section" aria-labelledby="accessories-hats-heading">
+            <div class="accessories-section-head">
+              <h3 id="accessories-hats-heading" class="accessories-section-title">Kalapok</h3>
+              <span id="accessories-hat-status" class="accessories-section-value">Nincs kalap</span>
+            </div>
+            <div
+              id="accessories-grid"
+              class="accessories-grid"
+              role="radiogroup"
+              aria-labelledby="accessories-hats-heading"
+            ></div>
+          </section>
+
+          <section class="accessories-section" aria-labelledby="accessories-glasses-heading">
+            <div class="accessories-section-head">
+              <h3 id="accessories-glasses-heading" class="accessories-section-title">Napszemüvegek</h3>
+              <span id="accessories-glasses-status" class="accessories-section-value">Nincs napszemüveg</span>
+            </div>
+            <div
+              id="glasses-grid"
+              class="accessories-grid"
+              role="radiogroup"
+              aria-labelledby="accessories-glasses-heading"
+            ></div>
+          </section>
+
+          <div class="accessories-modal-actions">
+            <button id="btn-clear-accessories" type="button" class="modal-secondary-btn">
+              Minden levétele
+            </button>
+            <button id="btn-close-accessories" type="button" class="modal-primary-btn">
+              Kész
+            </button>
+          </div>
         </div>
       </div>
     </div>

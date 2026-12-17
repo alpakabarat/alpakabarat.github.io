@@ -286,8 +286,14 @@ body {
 }
 
 .accessories-btn {
-  padding: 0;
-  width: 44px;
+  padding: 0 11px;
+  gap: 6px;
+}
+
+.accessories-btn-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .accessories-btn:hover {
@@ -806,19 +812,65 @@ body {
 }
 
 .accessories-modal-card {
-  width: min(100%, 364px);
+  width: min(100%, 384px);
+  max-height: min(90dvh, 740px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 18px 16px;
+}
+
+.accessories-live-portrait {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 10px;
+}
+
+.accessories-subtitle {
+  margin-bottom: 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.accessories-section {
+  text-align: left;
+  margin-bottom: 14px;
+}
+
+.accessories-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.accessories-section-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.accessories-section-value {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .accessories-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 16px;
+  gap: 9px;
+  margin: 0;
 }
 
 .accessory-card {
   min-height: 44px;
-  padding: 10px 8px;
+  padding: 9px 7px;
   border-radius: 16px;
   border: 1.5px solid var(--border-soft);
   background: rgba(255, 255, 255, 0.8);
@@ -826,7 +878,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-family: inherit;
   cursor: pointer;
   transition:
@@ -851,15 +903,15 @@ body {
 
 .accessory-preview {
   display: block;
-  width: 76px;
-  height: 76px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   border: 1.5px solid var(--border-soft);
   background: #d4eefb;
 }
 
 .accessory-name {
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
@@ -867,7 +919,7 @@ body {
 }
 
 .accessory-equipped-tag {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
   line-height: 1;
   color: #2d5a27;
@@ -877,23 +929,50 @@ body {
   display: none;
 }
 
-@media (max-width: 390px) {
+.accessories-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 4px;
+}
+
+.accessories-modal-actions .modal-secondary-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
   .hud-header-row {
-    gap: 8px;
+    gap: 6px;
   }
 
   .brand-btn {
-    padding: 6px 11px;
-    font-size: 0.94rem;
+    padding: 6px 10px;
+    font-size: 0.9rem;
+    max-width: min(40vw, 150px);
   }
 
   .hud-utility-actions {
-    gap: 6px;
+    gap: 5px;
   }
 
   .install-btn {
     padding: 0 8px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
+  }
+
+  .accessories-btn {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .accessories-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .accessories-btn-label {
+    font-size: 0.72rem;
   }
 
   .stats-grid {
@@ -907,6 +986,17 @@ body {
 
   .care-label {
     font-size: 0.66rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .install-btn span {
+    display: none;
+  }
+
+  .install-btn {
+    padding: 0;
+    width: 44px;
   }
 }
 

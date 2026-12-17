@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpaca-friend-v21';
+const CACHE_NAME = 'alpaca-friend-v22';
 
 const PERIODIC_SYNC_TAG = 'alpaca-care-check';
 const IDB_NAME = 'alpaca_friend_db';

@@ -1,4 +1,13 @@
-import { ACCESSORIES, drawAccessoryPreview, getAccessoryById, isValidAccessoryId } from './accessories.js';
+import {
+  ACCESSORIES,
+  GLASSES,
+  drawAccessoryPreview,
+  drawGlassesPreview,
+  getAccessoryById,
+  getGlassesById,
+  isValidAccessoryId,
+  isValidGlassesId
+} from './accessories.js';
 import { GAME_CONFIG } from './config.js';
 import {
   getNotificationPermission,
@@ -33,6 +42,7 @@ export class GameUI {
     this._accessoriesLastTime = 0;
     this._accessoriesAnimTime = 0;
     this._accessoryPreviewCanvases = new Map();
+    this._glassesPreviewCanvases = new Map();
 
     this.els = {
       btnProfile: document.getElementById('btn-profile'),
@@ -61,8 +71,14 @@ export class GameUI {
       iconSoundOff: document.getElementById('icon-sound-off'),
 
       btnAccessories: document.getElementById('btn-accessories'),
+      accessoriesBtnLabel: document.getElementById('accessories-btn-label'),
       accessoriesModal: document.getElementById('accessories-modal'),
+      accessoriesLivePortrait: document.getElementById('accessories-live-portrait'),
+      accessoriesHatStatus: document.getElementById('accessories-hat-status'),
+      accessoriesGlassesStatus: document.getElementById('accessories-glasses-status'),
       accessoriesGrid: document.getElementById('accessories-grid'),
+      glassesGrid: document.getElementById('glasses-grid'),
+      btnClearAccessories: document.getElementById('btn-clear-accessories'),
       btnCloseAccessories: document.getElementById('btn-close-accessories'),
 
       btnInstall: document.getElementById('btn-install'),
@@ -168,11 +184,21 @@ export class GameUI {
       }
     });
 
-    // Header hat button -> Accessories Modal
+    // Header accessories button -> Multi-config Accessories Modal
     this.els.btnAccessories?.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playTap();
       this._openAccessoriesModal();
+    });
+
+    this.els.btnClearAccessories?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTap();
+      this.state.equippedHat = 'none';
+      this.state.equippedGlasses = 'none';
+      saveState(this.state);
+      this._renderAccessoriesGrid();
+      this.render();
     });
 
     this.els.btnCloseAccessories?.addEventListener('click', () => {
@@ -587,7 +613,8 @@ export class GameUI {
   _openNamingModal() {
     const tier = getFleeceTier(this.state.fleece);
     const hatId = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
-    this.sprites?.drawAlpacaPortrait(this.els.namingPortrait, tier, hatId);
+    const glassesId = isValidGlassesId(this.state.equippedGlasses) ? this.state.equippedGlasses : 'none';
+    this.sprites?.drawAlpacaPortrait(this.els.namingPortrait, tier, hatId, 0, glassesId);
     if (this.els.inputAlpacaName) this.els.inputAlpacaName.value = '';
     if (this.els.namingError) this.els.namingError.hidden = true;
     if (this.els.namingModal) this.els.namingModal.hidden = false;
@@ -601,7 +628,8 @@ export class GameUI {
   _openProfileModal() {
     const tier = getFleeceTier(this.state.fleece);
     const hatId = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
-    this.sprites?.drawAlpacaPortrait(this.els.profilePortrait, tier, hatId);
+    const glassesId = isValidGlassesId(this.state.equippedGlasses) ? this.state.equippedGlasses : 'none';
+    this.sprites?.drawAlpacaPortrait(this.els.profilePortrait, tier, hatId, 0, glassesId);
     if (this.els.profileName) {
       this.els.profileName.textContent = this.state.name || 'Alpaka barát';
     }
@@ -689,12 +717,12 @@ export class GameUI {
   }
 
   _renderAccessoriesGrid() {
-    const grid = this.els.accessoriesGrid;
-    if (!grid) return;
-
+    const hatGrid = this.els.accessoriesGrid;
+    const glassesGrid = this.els.glassesGrid;
     const currentHat = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
+    const currentGlasses = isValidGlassesId(this.state.equippedGlasses) ? this.state.equippedGlasses : 'none';
 
-    if (grid.childElementCount === 0) {
+    if (hatGrid && hatGrid.childElementCount === 0) {
       this._accessoryPreviewCanvases.clear();
       for (const item of ACCESSORIES) {
         const card = document.createElement('button');
@@ -705,8 +733,8 @@ export class GameUI {
 
         const preview = document.createElement('canvas');
         preview.className = 'accessory-preview';
-        preview.width = 152;
-        preview.height = 152;
+        preview.width = 136;
+        preview.height = 136;
         preview.setAttribute('aria-hidden', 'true');
 
         const nameEl = document.createElement('span');
@@ -731,23 +759,107 @@ export class GameUI {
           this.render();
         });
 
-        grid.append(card);
+        hatGrid.append(card);
         this._accessoryPreviewCanvases.set(item.id, preview);
       }
     }
 
-    for (const card of grid.querySelectorAll('.accessory-card')) {
-      const id = card.dataset.accessory;
-      const selected = id === currentHat;
-      card.classList.toggle('is-selected', selected);
-      card.setAttribute('aria-checked', String(selected));
-      const tag = card.querySelector('.accessory-equipped-tag');
-      if (tag) tag.hidden = !selected;
-      const canvas = this._accessoryPreviewCanvases.get(id);
-      if (canvas) {
-        drawAccessoryPreview(canvas, id, this._accessoriesAnimTime);
+    if (glassesGrid && glassesGrid.childElementCount === 0) {
+      this._glassesPreviewCanvases.clear();
+      for (const item of GLASSES) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'accessory-card';
+        card.dataset.glasses = item.id;
+        card.setAttribute('role', 'radio');
+
+        const preview = document.createElement('canvas');
+        preview.className = 'accessory-preview';
+        preview.width = 136;
+        preview.height = 136;
+        preview.setAttribute('aria-hidden', 'true');
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'accessory-name';
+        nameEl.textContent = item.name;
+
+        const tagEl = document.createElement('span');
+        tagEl.className = 'accessory-equipped-tag';
+        tagEl.textContent = 'Viselve';
+
+        card.append(preview, nameEl, tagEl);
+        card.addEventListener('click', () => {
+          this.audio.unlock();
+          if (item.id === 'none') {
+            this.audio.playTap();
+          } else {
+            this.audio.playChime();
+          }
+          this.state.equippedGlasses = item.id;
+          saveState(this.state);
+          this._renderAccessoriesGrid();
+          this.render();
+        });
+
+        glassesGrid.append(card);
+        this._glassesPreviewCanvases.set(item.id, preview);
       }
     }
+
+    if (hatGrid) {
+      for (const card of hatGrid.querySelectorAll('.accessory-card')) {
+        const id = card.dataset.accessory;
+        const selected = id === currentHat;
+        card.classList.toggle('is-selected', selected);
+        card.setAttribute('aria-checked', String(selected));
+        const tag = card.querySelector('.accessory-equipped-tag');
+        if (tag) tag.hidden = !selected;
+        const canvas = this._accessoryPreviewCanvases.get(id);
+        if (canvas) {
+          drawAccessoryPreview(canvas, id, this._accessoriesAnimTime);
+        }
+      }
+    }
+
+    if (glassesGrid) {
+      for (const card of glassesGrid.querySelectorAll('.accessory-card')) {
+        const id = card.dataset.glasses;
+        const selected = id === currentGlasses;
+        card.classList.toggle('is-selected', selected);
+        card.setAttribute('aria-checked', String(selected));
+        const tag = card.querySelector('.accessory-equipped-tag');
+        if (tag) tag.hidden = !selected;
+        const canvas = this._glassesPreviewCanvases.get(id);
+        if (canvas) {
+          drawGlassesPreview(canvas, id);
+        }
+      }
+    }
+
+    if (this.els.accessoriesHatStatus) {
+      this.els.accessoriesHatStatus.textContent = getAccessoryById(currentHat).name;
+    }
+    if (this.els.accessoriesGlassesStatus) {
+      this.els.accessoriesGlassesStatus.textContent = getGlassesById(currentGlasses).name;
+    }
+    if (this.els.btnClearAccessories) {
+      this.els.btnClearAccessories.disabled = currentHat === 'none' && currentGlasses === 'none';
+    }
+    this._renderAccessoriesLivePortrait();
+  }
+
+  _renderAccessoriesLivePortrait() {
+    if (!this.els.accessoriesLivePortrait) return;
+    const tier = getFleeceTier(this.state.fleece);
+    const hatId = isValidAccessoryId(this.state.equippedHat) ? this.state.equippedHat : 'none';
+    const glassesId = isValidGlassesId(this.state.equippedGlasses) ? this.state.equippedGlasses : 'none';
+    this.sprites?.drawAlpacaPortrait(
+      this.els.accessoriesLivePortrait,
+      tier,
+      hatId,
+      this._accessoriesAnimTime,
+      glassesId
+    );
   }
 
   _startAccessoriesPreviewLoop() {
@@ -768,6 +880,9 @@ export class GameUI {
       const propCanvas = this._accessoryPreviewCanvases.get('propeller');
       if (propCanvas) {
         drawAccessoryPreview(propCanvas, 'propeller', this._accessoriesAnimTime);
+      }
+      if (this.state.equippedHat === 'propeller') {
+        this._renderAccessoriesLivePortrait();
       }
       this._accessoriesRaf = requestAnimationFrame(tick);
     };
@@ -848,11 +963,21 @@ export class GameUI {
 
     if (this.els.btnAccessories) {
       const equippedHat = isValidAccessoryId(s.equippedHat) ? s.equippedHat : 'none';
-      const hasHat = equippedHat !== 'none';
-      this.els.btnAccessories.classList.toggle('is-active', hasHat);
+      const equippedGlasses = isValidGlassesId(s.equippedGlasses) ? s.equippedGlasses : 'none';
+      const activeNames = [];
+      if (equippedHat !== 'none') activeNames.push(getAccessoryById(equippedHat).name);
+      if (equippedGlasses !== 'none') activeNames.push(getGlassesById(equippedGlasses).name);
+      const activeCount = activeNames.length;
+      this.els.btnAccessories.classList.toggle('is-active', activeCount > 0);
+      if (this.els.accessoriesBtnLabel) {
+        this.els.accessoriesBtnLabel.textContent =
+          activeCount > 0 ? `Kiegészítők (${activeCount})` : 'Kiegészítők';
+      }
       this.els.btnAccessories.setAttribute(
         'aria-label',
-        hasHat ? `Kiegészítők (${getAccessoryById(equippedHat).name})` : 'Kiegészítők'
+        activeCount > 0
+          ? `Kiegészítők testreszabása (${activeNames.join(', ')})`
+          : 'Kiegészítők: kalap és napszemüveg testreszabása'
       );
     }
   }
