@@ -287,6 +287,16 @@ function drawAlpacaFrame(ctx, ox, oy, tier, animName, frameIdx) {
     eyeMode = 'happy';
     headShiftX = -14;
     bodyBob = Math.sin((frameIdx / 4) * Math.PI * 2) * 1.8;
+  } else if (animName === 'lie_down' || animName === 'stand_up') {
+    const progress = animName === 'lie_down' ? frameIdx / 4 : 1 - frameIdx / 4;
+    if (progress >= 0.85) {
+      isSleeping = true;
+      eyeMode = 'sleep';
+    } else {
+      bodyBob = progress * 22;
+      neckTilt = progress * 0.18;
+      if (progress >= 0.5) eyeMode = 'blink';
+    }
   } else if (animName === 'sleep') {
     isSleeping = true;
     eyeMode = 'sleep';
@@ -808,7 +818,14 @@ export class SpriteSystem {
 
     // Subtle soft ground shadow under custom sprite sheets
     if (sheet.isCustom) {
-      const shadowRx = animName === 'sleep' ? 52 * scale : 36 * scale;
+      let shadowRx = 36 * scale;
+      if (animName === 'sleep') {
+        shadowRx = 52 * scale;
+      } else if (animName === 'lie_down') {
+        shadowRx = (36 + (frame / 4) * 16) * scale;
+      } else if (animName === 'stand_up') {
+        shadowRx = (52 - (frame / 4) * 16) * scale;
+      }
       const shadowScale = animName === 'jump' && frame === 2 ? 0.72 : 1;
       ctx.fillStyle = 'rgba(74, 59, 50, 0.16)';
       ctx.beginPath();
@@ -883,6 +900,14 @@ export class SpriteSystem {
       if (animName === 'sleep') {
         headHeight = drawH * 0.66;
         headOffset = 34 * scale;
+      } else if (animName === 'lie_down') {
+        const p = frame / 4;
+        headHeight = drawH * (0.86 - 0.2 * p);
+        headOffset = (22 + 12 * p) * scale;
+      } else if (animName === 'stand_up') {
+        const p = frame / 4;
+        headHeight = drawH * (0.66 + 0.2 * p);
+        headOffset = (34 - 12 * p) * scale;
       } else if (animName === 'lower_head' && frame >= 2) {
         headHeight = drawH * 0.52;
         headOffset = 46 * scale;

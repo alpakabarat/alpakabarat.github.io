@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpaca-friend-v12';
+const CACHE_NAME = 'alpaca-friend-v13';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -22,6 +22,8 @@ const APP_SHELL_ASSETS = [
   './assets/sprites/sheared/lower_head.png',
   './assets/sprites/sheared/play_ball.png',
   './assets/sprites/sheared/pet_happy.png',
+  './assets/sprites/sheared/lie_down.png',
+  './assets/sprites/sheared/stand_up.png',
   './assets/sprites/sheared/sleep.png',
   './assets/sprites/medium/idle_profile.png',
   './assets/sprites/medium/look_at_player.png',
@@ -30,6 +32,8 @@ const APP_SHELL_ASSETS = [
   './assets/sprites/medium/lower_head.png',
   './assets/sprites/medium/play_ball.png',
   './assets/sprites/medium/pet_happy.png',
+  './assets/sprites/medium/lie_down.png',
+  './assets/sprites/medium/stand_up.png',
   './assets/sprites/medium/sleep.png',
   './assets/sprites/fluffy/idle_profile.png',
   './assets/sprites/fluffy/look_at_player.png',
@@ -38,6 +42,8 @@ const APP_SHELL_ASSETS = [
   './assets/sprites/fluffy/lower_head.png',
   './assets/sprites/fluffy/play_ball.png',
   './assets/sprites/fluffy/pet_happy.png',
+  './assets/sprites/fluffy/lie_down.png',
+  './assets/sprites/fluffy/stand_up.png',
   './assets/sprites/fluffy/sleep.png',
   './assets/sprites/ultra-fluffy/idle_profile.png',
   './assets/sprites/ultra-fluffy/look_at_player.png',
@@ -46,6 +52,8 @@ const APP_SHELL_ASSETS = [
   './assets/sprites/ultra-fluffy/lower_head.png',
   './assets/sprites/ultra-fluffy/play_ball.png',
   './assets/sprites/ultra-fluffy/pet_happy.png',
+  './assets/sprites/ultra-fluffy/lie_down.png',
+  './assets/sprites/ultra-fluffy/stand_up.png',
   './assets/sprites/ultra-fluffy/sleep.png',
   './js/config.js',
   './js/storage.js',

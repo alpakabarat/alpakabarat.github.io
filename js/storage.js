@@ -8,6 +8,7 @@ export function createDefaultState(now = Date.now()) {
   return {
     name: '',
     bornTimestamp: null,
+    introCompleted: false,
     hunger: 82,
     thirst: 80,
     happiness: 85,
@@ -28,9 +29,15 @@ export function loadState() {
     }
     const parsed = JSON.parse(raw);
     const parsedBorn = Number(parsed.bornTimestamp);
+    const parsedName = typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 20) : '';
+    const introCompleted =
+      typeof parsed.introCompleted === 'boolean'
+        ? parsed.introCompleted
+        : Boolean(parsedName);
     const state = {
-      name: typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 20) : '',
+      name: parsedName,
       bornTimestamp: Number.isFinite(parsedBorn) && parsedBorn > 0 ? parsedBorn : null,
+      introCompleted,
       hunger: clamp(Number(parsed.hunger ?? 82), 0, 100),
       thirst: clamp(Number(parsed.thirst ?? 80), 0, 100),
       happiness: clamp(Number(parsed.happiness ?? 85), 0, 100),
@@ -52,6 +59,7 @@ export function saveState(state) {
         Number.isFinite(state.bornTimestamp) && state.bornTimestamp > 0
           ? state.bornTimestamp
           : null,
+      introCompleted: Boolean(state.introCompleted),
       hunger: Math.round(clamp(state.hunger, 0, 100) * 1000) / 1000,
       thirst: Math.round(clamp(state.thirst, 0, 100) * 1000) / 1000,
       happiness: Math.round(clamp(state.happiness, 0, 100) * 1000) / 1000,

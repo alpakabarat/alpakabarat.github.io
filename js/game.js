@@ -265,13 +265,14 @@ export class PastureGame {
     this.lastFrameTime = performance.now();
     this.sleepZTimer = 0;
     this.wanderingCooldown = randRange(5, 10);
-    this.isSleeping = isSleepTime();
+    this.introState = null;
     this.modalOpen = false;
+    this.isSleeping = Boolean(this.state.name && this.state.introCompleted && isSleepTime());
 
     this._bindEvents();
     this.resize();
     if (this.isSleeping) {
-      this._enterSleepMode();
+      this._enterSleepMode(true);
     }
   }
 
@@ -293,6 +294,12 @@ export class PastureGame {
       this.audio.unlock();
       pointerDownPos = getCanvasPoint(e);
       rubbedAlpaca = false;
+
+      if (this.alpaca.mode === 'intro' && !this.modalOpen) {
+        this.audio.playTap();
+        this._advanceIntro();
+        return;
+      }
 
       if (this._isInteractionLocked()) return;
 
@@ -374,12 +381,30 @@ export class PastureGame {
     this.modalOpen = Boolean(open);
   }
 
+  _isOnboardingActive() {
+    return !this.state.name || !this.state.introCompleted || this.alpaca.mode === 'intro';
+  }
+
   _isInteractionLocked() {
-    return this.modalOpen || this.isSleeping || this.catEvent !== null;
+    return (
+      this.modalOpen ||
+      this.isSleeping ||
+      this.catEvent !== null ||
+      this.alpaca.mode === 'intro' ||
+      this.alpaca.mode === 'lie_down' ||
+      this.alpaca.mode === 'stand_up'
+    );
   }
 
   isBusy() {
-    return this.modalOpen || this.isSleeping || this.catEvent !== null;
+    return (
+      this.modalOpen ||
+      this.isSleeping ||
+      this.catEvent !== null ||
+      this.alpaca.mode === 'intro' ||
+      this.alpaca.mode === 'lie_down' ||
+      this.alpaca.mode === 'stand_up'
+    );
   }
 
   resetSimulation(nextState) {
@@ -390,6 +415,7 @@ export class PastureGame {
     this.alpaca.facing = 1;
     this.prop = null;
     this.catEvent = null;
+    this.introState = null;
     this.particles = [];
     this.thought.text = '';
     this.thought.timer = 0;
@@ -398,10 +424,10 @@ export class PastureGame {
     this.decayAccumulator = 0;
     this.lastPetStatTime = 0;
     this.sleepZTimer = 0;
-    this.isSleeping = isSleepTime();
+    this.isSleeping = Boolean(nextState.name && nextState.introCompleted && isSleepTime());
 
     if (this.isSleeping) {
-      this._enterSleepMode();
+      this._enterSleepMode(true);
     } else {
       this.alpaca.mode = 'idle';
       this.alpaca.animName = 'idle_profile';
@@ -412,23 +438,104 @@ export class PastureGame {
     this.onStateChange();
   }
 
-  _enterSleepMode() {
+  _getIntroBubbleDuration(text) {
+    return Math.max(4.4, Math.min(7.2, 2.5 + text.length * 0.055));
+  }
+
+  startIntro(rawName = this.state.name) {
+    const name = (rawName || this.state.name || 'Alpaka').trim() || 'Alpaka';
+    const messages = [
+      `Szia, ${name} vagyok, szenior bébi alpaka! Leszel a barátom?`,
+      'Látogass meg időről időre, hogy megetess, megitass!',
+      'Nagyon szeretek játszani is, és mindig megörülök a cicáknak. Jobb kedvem lesz ezektől!',
+      'A bundám mindig nő, ezért időnként meg kell nyírni!',
+      'Esténként aludni szoktam, de reggeltől ismét mehet a játék!'
+    ];
+
+    this.isSleeping = false;
     this.prop = null;
     this.catEvent = null;
-    this.alpaca.mode = 'sleep';
-    this.alpaca.animName = 'sleep';
+    this.alpaca.targetX = this.alpaca.worldX;
+    this.alpaca.mode = 'intro';
+    this.alpaca.animName = 'look_at_player';
     this.alpaca.animTime = 0;
+    this.alpaca.earOverride = 'alert';
+
+    const dur = this._getIntroBubbleDuration(messages[0]);
+    this.introState = {
+      messages,
+      index: 0,
+      timer: dur
+    };
+    this._showThought(messages[0], dur + 0.5);
+    this.onStateChange();
+  }
+
+  _advanceIntro() {
+    if (!this.introState) return;
+    this.introState.index += 1;
+    if (this.introState.index >= this.introState.messages.length) {
+      this._finishIntro();
+      return;
+    }
+    const msg = this.introState.messages[this.introState.index];
+    const dur = this._getIntroBubbleDuration(msg);
+    this.introState.timer = dur;
+    this._showThought(msg, dur + 0.5);
+  }
+
+  _finishIntro() {
+    this.introState = null;
+    this.thought.timer = 0;
+    this.state.introCompleted = true;
+    this.state.lastUpdatedTimestamp = Date.now();
+    saveState(this.state);
+
+    if (isSleepTime()) {
+      this.isSleeping = true;
+      this._enterSleepMode(false);
+    } else {
+      this.isSleeping = false;
+      this.alpaca.mode = 'idle';
+      this.alpaca.animName = 'idle_profile';
+      this.alpaca.animTime = 0;
+      this.alpaca.earOverride = null;
+      this.thought.nextCooldown = randRange(8, 14);
+    }
+    this.onStateChange();
+  }
+
+  _enterSleepMode(immediate = false) {
+    this.prop = null;
+    this.catEvent = null;
+    this.introState = null;
     this.alpaca.targetX = this.alpaca.worldX;
     this.alpaca.earOverride = null;
     this.thought.timer = 0;
+
+    if (immediate) {
+      this.alpaca.mode = 'sleep';
+      this.alpaca.animName = 'sleep';
+      this.alpaca.animTime = 0;
+      this.alpaca.modeTimer = 0;
+      return;
+    }
+
+    const tier = getFleeceTier(this.state.fleece);
+    this.alpaca.mode = 'lie_down';
+    this.alpaca.animName = 'lie_down';
+    this.alpaca.animTime = 0;
+    this.alpaca.modeTimer = this.sprites.getAnimDuration(tier, 'lie_down');
   }
 
   _wakeFromSleep() {
-    this.alpaca.mode = 'idle';
-    this.alpaca.animName = 'idle_profile';
+    const tier = getFleeceTier(this.state.fleece);
+    this.alpaca.mode = 'stand_up';
+    this.alpaca.animName = 'stand_up';
     this.alpaca.animTime = 0;
-    this.alpaca.earOverride = null;
-    this._showThought('Jó reggelt!', 3.6);
+    this.alpaca.modeTimer = this.sprites.getAnimDuration(tier, 'stand_up');
+    this.alpaca.earOverride = 'alert';
+    this.thought.timer = 0;
   }
 
   _triggerPet(playSound) {
@@ -457,7 +564,7 @@ export class PastureGame {
 
   performAction(action) {
     this.audio.unlock();
-    if (this.modalOpen || this.isSleeping || this.catEvent) return false;
+    if (this._isInteractionLocked()) return false;
     this.thought.timer = 0;
 
     const dir = this.alpaca.facing || 1;
@@ -684,13 +791,13 @@ export class PastureGame {
   }
 
   update(dt) {
-    // 1. Check strict sleep schedule (22:00 - 08:00)
+    // 1. Check strict sleep schedule (22:00 - 08:00), paused during onboarding
     const nowDate = new Date();
-    const shouldSleep = isSleepTime(nowDate);
+    const shouldSleep = !this._isOnboardingActive() && isSleepTime(nowDate);
     if (shouldSleep !== this.isSleeping) {
       this.isSleeping = shouldSleep;
       if (shouldSleep) {
-        this._enterSleepMode();
+        this._enterSleepMode(false);
       } else {
         this._wakeFromSleep();
       }
@@ -706,14 +813,25 @@ export class PastureGame {
       this.onStateChange();
     }
 
-    // 3. Sleep mode behavior
+    // 3. Sleep mode & lie_down transition behavior
     if (this.isSleeping) {
-      this.alpaca.animName = 'sleep';
       this.alpaca.animTime += dt;
-      this.sleepZTimer -= dt;
-      if (this.sleepZTimer <= 0) {
-        this.sleepZTimer = 1.45;
-        this._spawnSleepZ();
+      if (this.alpaca.mode === 'lie_down') {
+        this.alpaca.animName = 'lie_down';
+        this.alpaca.modeTimer -= dt;
+        if (this.alpaca.modeTimer <= 0) {
+          this.alpaca.mode = 'sleep';
+          this.alpaca.animName = 'sleep';
+          this.alpaca.animTime = 0;
+          this.sleepZTimer = 0.7;
+        }
+      } else {
+        this.alpaca.animName = 'sleep';
+        this.sleepZTimer -= dt;
+        if (this.sleepZTimer <= 0) {
+          this.sleepZTimer = 1.45;
+          this._spawnSleepZ();
+        }
       }
       this._updateAmbient(dt);
       return;
@@ -726,12 +844,41 @@ export class PastureGame {
       return;
     }
 
-    // 5. Normal awake state machine
+    // 5. Intro sequence (stands upright looking at player with guided bubbles)
+    if (this.alpaca.mode === 'intro') {
+      const tier = getFleeceTier(this.state.fleece);
+      const lookFps = this.sprites.sheets.alpaca[tier]?.look_at_player?.fps || 7;
+      const peakHoldTime = 3.5 / lookFps;
+      this.alpaca.animName = 'look_at_player';
+      this.alpaca.animTime = Math.min(peakHoldTime, this.alpaca.animTime + dt);
+
+      if (!this.modalOpen && this.introState) {
+        this.introState.timer -= dt;
+        this.thought.timer = Math.max(0.2, this.introState.timer);
+        if (this.introState.timer <= 0) {
+          this._advanceIntro();
+        }
+      }
+      this._updateAmbient(dt);
+      return;
+    }
+
+    // 6. Normal awake state machine
     const grumpy = isGrumpy(this.state);
     const walkSpeed = (grumpy ? 64 : 112) * this.alpaca.scale;
     this.alpaca.animTime += dt;
 
-    if (this.alpaca.mode === 'look') {
+    if (this.alpaca.mode === 'stand_up') {
+      this.alpaca.modeTimer -= dt;
+      if (this.alpaca.modeTimer <= 0) {
+        this.alpaca.mode = 'idle';
+        this.alpaca.animName = 'idle_profile';
+        this.alpaca.animTime = 0;
+        this.alpaca.earOverride = null;
+        this._showThought('Jó reggelt!', 3.6);
+        this.onStateChange();
+      }
+    } else if (this.alpaca.mode === 'look') {
       this.alpaca.modeTimer -= dt;
       if (this.alpaca.modeTimer <= 0) {
         this.alpaca.mode = 'idle';
@@ -808,14 +955,16 @@ export class PastureGame {
     } else if (this.alpaca.mode === 'play') {
       this._updateBallPlay(dt, walkSpeed);
     } else {
-      // Idle gentle autonomous wander occasionally
-      this.wanderingCooldown -= dt;
-      if (this.wanderingCooldown <= 0) {
-        this.wanderingCooldown = randRange(7, 14);
-        this.alpaca.targetX = this.alpaca.worldX + randRange(-95, 95);
-        this.alpaca.mode = 'walk';
-        this.alpaca.animName = 'walk';
-        this.alpaca.animTime = 0;
+      // Idle gentle autonomous wander occasionally (paused while modal open)
+      if (!this.modalOpen) {
+        this.wanderingCooldown -= dt;
+        if (this.wanderingCooldown <= 0) {
+          this.wanderingCooldown = randRange(7, 14);
+          this.alpaca.targetX = this.alpaca.worldX + randRange(-95, 95);
+          this.alpaca.mode = 'walk';
+          this.alpaca.animName = 'walk';
+          this.alpaca.animTime = 0;
+        }
       }
     }
 
@@ -830,7 +979,7 @@ export class PastureGame {
     // Comic thought bubble scheduler
     if (this.thought.timer > 0) {
       this.thought.timer -= dt;
-    } else if (this.alpaca.mode === 'idle') {
+    } else if (this.alpaca.mode === 'idle' && !this.modalOpen && !this._isOnboardingActive()) {
       this.thought.nextCooldown -= dt;
       if (this.thought.nextCooldown <= 0) {
         const tier = getFleeceTier(this.state.fleece);
@@ -1449,31 +1598,63 @@ export class PastureGame {
 
   _drawThoughtBubble(ctx, headX, headY, text) {
     ctx.save();
-    ctx.font = '700 13px ui-rounded, Nunito, system-ui, sans-serif';
-    const textW = ctx.measureText(text).width;
-    const bubbleW = Math.max(92, textW + 30);
-    const bubbleH = 38;
+    ctx.font = '700 13.5px ui-rounded, Nunito, system-ui, sans-serif';
+    const maxBubbleW = Math.min(this.width - 28, 316);
+    const padX = 16;
+    const padY = 11;
+    const lineHeight = 18;
+    const maxTextW = Math.max(80, maxBubbleW - padX * 2);
 
-    const minX = bubbleW / 2 + 16;
-    const maxX = this.width - bubbleW / 2 - 16;
-    const bx = clamp(headX + 18, minX, maxX);
-    const by = Math.max(156, headY - 46);
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxTextW) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+      }
+    }
+    if (current) lines.push(current);
+    if (lines.length === 0) lines.push('');
+
+    let longestW = 0;
+    for (const line of lines) {
+      longestW = Math.max(longestW, ctx.measureText(line).width);
+    }
+
+    const bubbleW = Math.max(92, Math.min(maxBubbleW, longestW + padX * 2));
+    const bubbleH = Math.max(38, lines.length * lineHeight + padY * 2);
+
+    const minX = bubbleW / 2 + 14;
+    const maxX = this.width - bubbleW / 2 - 14;
+    const bx = clamp(headX + 12, minX, maxX);
+
+    const desiredBotY = headY - 26;
+    const minTopY = 148;
+    const topY = Math.max(minTopY, desiredBotY - bubbleH);
+    const by = topY + bubbleH / 2;
+    const bubbleBottom = by + bubbleH / 2;
 
     // Trailing thought circles
     const dot1X = headX + (bx - headX) * 0.35;
-    const dot1Y = headY - 12;
+    const dot1Y = Math.max(bubbleBottom + 10, headY - 10);
     const dot2X = headX + (bx - headX) * 0.65;
-    const dot2Y = headY - 26;
+    const dot2Y = (dot1Y + bubbleBottom) * 0.5;
 
     ctx.fillStyle = '#FFFDF8';
     ctx.strokeStyle = '#5C493E';
     ctx.lineWidth = 2;
 
-    for (const [dx, dy, r] of [[dot1X, dot1Y, 4], [dot2X, dot2Y, 6]]) {
-      ctx.beginPath();
-      ctx.arc(dx, dy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+    if (headY - bubbleBottom > 14) {
+      for (const [dx, dy, r] of [[dot1X, dot1Y, 4], [dot2X, dot2Y, 6]]) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     // Comic cloud body
@@ -1485,7 +1666,10 @@ export class PastureGame {
     ctx.fillStyle = '#4A3B32';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, bx, by + 1);
+    const firstLineY = by - ((lines.length - 1) * lineHeight) / 2 + 1;
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], bx, firstLineY + i * lineHeight);
+    }
     ctx.restore();
   }
 }

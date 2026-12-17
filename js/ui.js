@@ -2,7 +2,6 @@ import { GAME_CONFIG } from './config.js';
 import {
   getAgeInDays,
   getFleeceTier,
-  isSleepTime,
   resetState,
   saveState
 } from './storage.js';
@@ -81,6 +80,8 @@ export class GameUI {
 
     if (!this.state.name) {
       this._openNamingModal();
+    } else if (!this.state.introCompleted) {
+      this.game.startIntro(this.state.name);
     }
   }
 
@@ -162,11 +163,13 @@ export class GameUI {
       this.audio.playChime();
       this.state.name = chosenName;
       this.state.bornTimestamp = Date.now();
+      this.state.introCompleted = false;
       this.state.lastUpdatedTimestamp = Date.now();
       saveState(this.state);
 
       if (this.els.namingModal) this.els.namingModal.hidden = true;
       this.game.setModalOpen(false);
+      this.game.startIntro(chosenName);
       this.render();
     });
 
@@ -317,7 +320,7 @@ export class GameUI {
 
     this.els.statFleece?.classList.toggle('is-shear-ready', fleeceReady);
 
-    const sleeping = isSleepTime();
+    const sleeping = Boolean(this.game.isSleeping);
     const busy = this.game.isBusy();
 
     if (this.els.sleepBanner) {

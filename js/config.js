@@ -22,6 +22,8 @@ export const ASSETS_CONFIG = {
       lower_head:     { src: './assets/sprites/sheared/lower_head.png',     frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 5,  loop: false, frameSequence: [0, 1, 2, 3, 4, 3, 4, 3, 2, 1, 0], anchorY: 0.963, refHeight: 484, builtInEars: true },
       play_ball:      { src: './assets/sprites/sheared/play_ball.png',      frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.94, refHeight: 404, builtInEars: true, hasBuiltInBall: true },
       pet_happy:      { src: './assets/sprites/sheared/pet_happy.png',      frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 6,  loop: true,  anchorY: 0.95, refHeight: 500, builtInEars: true },
+      lie_down:       { src: './assets/sprites/sheared/lie_down.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.945, refHeight: 473, builtInEars: true },
+      stand_up:       { src: './assets/sprites/sheared/stand_up.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.94,  refHeight: 468, builtInEars: true },
       sleep:          { src: './assets/sprites/sheared/sleep.png',          frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 3,  loop: true,  anchorY: 0.89, refHeight: 500, builtInEars: true }
     },
     medium: {
@@ -32,6 +34,8 @@ export const ASSETS_CONFIG = {
       lower_head:     { src: './assets/sprites/medium/lower_head.png',     frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 5,  loop: false, frameSequence: [0, 1, 2, 3, 4, 3, 4, 3, 2, 1, 0], anchorY: 0.963, refHeight: 484, builtInEars: true },
       play_ball:      { src: './assets/sprites/medium/play_ball.png',      frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.94, refHeight: 404, builtInEars: true, hasBuiltInBall: true },
       pet_happy:      { src: './assets/sprites/medium/pet_happy.png',      frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 6,  loop: true,  anchorY: 0.95, refHeight: 500, builtInEars: true },
+      lie_down:       { src: './assets/sprites/medium/lie_down.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.954, refHeight: 457, builtInEars: true },
+      stand_up:       { src: './assets/sprites/medium/stand_up.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.95,  refHeight: 457, builtInEars: true },
       sleep:          { src: './assets/sprites/medium/sleep.png',          frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 3,  loop: true,  anchorY: 0.89, refHeight: 500, builtInEars: true }
     },
     fluffy: {
@@ -42,6 +46,8 @@ export const ASSETS_CONFIG = {
       lower_head:     { src: './assets/sprites/fluffy/lower_head.png',     frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 5,  loop: false, frameSequence: [0, 1, 2, 3, 4, 3, 4, 3, 2, 1, 0], anchorY: 0.974, refHeight: 484, builtInEars: true },
       play_ball:      { src: './assets/sprites/fluffy/play_ball.png',      frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.94, refHeight: 404, builtInEars: true, hasBuiltInBall: true },
       pet_happy:      { src: './assets/sprites/fluffy/pet_happy.png',      frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 6,  loop: true,  anchorY: 0.95, refHeight: 500, builtInEars: true },
+      lie_down:       { src: './assets/sprites/fluffy/lie_down.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.969, refHeight: 496, builtInEars: true },
+      stand_up:       { src: './assets/sprites/fluffy/stand_up.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.958, refHeight: 487, builtInEars: true },
       sleep:          { src: './assets/sprites/fluffy/sleep.png',          frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 3,  loop: true,  anchorY: 0.90, refHeight: 500, builtInEars: true }
     },
     ultra_fluffy: {
@@ -52,6 +58,8 @@ export const ASSETS_CONFIG = {
       lower_head:     { src: './assets/sprites/ultra-fluffy/lower_head.png',     frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 5,  loop: false, frameSequence: [0, 1, 2, 3, 4, 3, 4, 3, 2, 1, 0], anchorY: 0.97, refHeight: 484, builtInEars: true },
       play_ball:      { src: './assets/sprites/ultra-fluffy/play_ball.png',      frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.94,  refHeight: 404, builtInEars: true, hasBuiltInBall: true },
       pet_happy:      { src: './assets/sprites/ultra-fluffy/pet_happy.png',      frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 6,  loop: true,  anchorY: 0.95,  refHeight: 500, builtInEars: true },
+      lie_down:       { src: './assets/sprites/ultra-fluffy/lie_down.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.952, refHeight: 476, builtInEars: true },
+      stand_up:       { src: './assets/sprites/ultra-fluffy/stand_up.png',       frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 8,  loop: false, anchorY: 0.952, refHeight: 485, builtInEars: true },
       sleep:          { src: './assets/sprites/ultra-fluffy/sleep.png',          frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 3,  loop: true,  anchorY: 0.89,  refHeight: 500, builtInEars: true }
     }
   },
