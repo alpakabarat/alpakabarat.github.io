@@ -652,11 +652,12 @@ export class SpriteSystem {
       const anims = ASSETS_CONFIG.alpaca[tier];
       for (const [animName, meta] of Object.entries(anims)) {
         tasks.push(
-          this._loadOrGenerate(meta, () => this._buildProceduralAlpacaSheet(tier, animName, meta))
-            .then(({ image, anchors }) => {
-              this.sheets.alpaca[tier][animName] = { image, ...meta };
-              this.earAnchors[tier][animName] = anchors;
-            })
+          this._loadOrGenerate(meta, (anchorsOnly) =>
+            this._buildProceduralAlpacaSheet(tier, animName, meta, anchorsOnly)
+          ).then(({ image, anchors, isCustom }) => {
+            this.sheets.alpaca[tier][animName] = { ...meta, image, isCustom };
+            this.earAnchors[tier][animName] = anchors;
+          })
         );
       }
     }
@@ -664,8 +665,8 @@ export class SpriteSystem {
     for (const [earState, meta] of Object.entries(ASSETS_CONFIG.ear_states)) {
       tasks.push(
         this._loadOrGenerate(meta, () => this._buildProceduralEarSheet(earState, meta))
-          .then(({ image }) => {
-            this.sheets.ear_states[earState] = { image, ...meta };
+          .then(({ image, isCustom }) => {
+            this.sheets.ear_states[earState] = { ...meta, image, isCustom };
           })
       );
     }
@@ -673,8 +674,8 @@ export class SpriteSystem {
     for (const [catAnim, meta] of Object.entries(ASSETS_CONFIG.cat)) {
       tasks.push(
         this._loadOrGenerate(meta, () => this._buildProceduralCatSheet(catAnim, meta))
-          .then(({ image }) => {
-            this.sheets.cat[catAnim] = { image, ...meta };
+          .then(({ image, isCustom }) => {
+            this.sheets.cat[catAnim] = { ...meta, image, isCustom };
           })
       );
     }
@@ -687,16 +688,19 @@ export class SpriteSystem {
       try {
         const img = await loadImage(meta.src);
         const generated = fallbackBuilder(true);
-        return { image: img, anchors: generated.anchors };
+        return { image: img, anchors: generated.anchors, isCustom: true };
       } catch (_) {
         // Fall back to procedural sprite sheet
       }
     }
-    return fallbackBuilder(false);
+    const generated = fallbackBuilder(false);
+    return { ...generated, isCustom: false };
   }
 
   _buildProceduralAlpacaSheet(tier, animName, meta, anchorsOnly = false) {
-    const { frameWidth, frameHeight, frameCount } = meta;
+    const frameWidth = anchorsOnly ? 160 : meta.frameWidth;
+    const frameHeight = anchorsOnly ? 160 : meta.frameHeight;
+    const { frameCount } = meta;
     const canvas = makeCanvas(frameWidth * frameCount, frameHeight);
     const ctx = canvas.getContext('2d');
     const anchors = [];
@@ -728,9 +732,44 @@ export class SpriteSystem {
     return { image: canvas, anchors: [] };
   }
 
+  hasBuiltInBall(tier) {
+    const sheet = this.sheets.alpaca[tier]?.play_ball;
+    return Boolean(sheet?.isCustom && sheet?.hasBuiltInBall);
+  }
+
+  getAnimDuration(tier, animName) {
+    const sheet = this.sheets.alpaca[tier]?.[animName];
+    if (!sheet) return 1.5;
+    if (Array.isArray(sheet.frameSequence) && sheet.frameSequence.length > 0) {
+      return sheet.frameSequence.length / (sheet.fps || 6);
+    }
+    if (sheet.pingPong && sheet.frameCount > 1) {
+      const span = sheet.frameCount - 1;
+      const hold = sheet.holdPeakFrames || 0;
+      const len = sheet.loop ? span * 2 + hold : span * 2 + 1 + hold;
+      return len / (sheet.fps || 6);
+    }
+    return sheet.frameCount / (sheet.fps || 6);
+  }
+
   getFrameIndex(sheet, animTime) {
     if (!sheet || sheet.frameCount <= 1) return 0;
     const raw = Math.floor(animTime * sheet.fps);
+    if (Array.isArray(sheet.frameSequence) && sheet.frameSequence.length > 0) {
+      const idx = sheet.loop
+        ? raw % sheet.frameSequence.length
+        : Math.min(sheet.frameSequence.length - 1, raw);
+      return sheet.frameSequence[idx];
+    }
+    if (sheet.pingPong) {
+      const span = sheet.frameCount - 1;
+      const hold = sheet.holdPeakFrames || 0;
+      const cycle = span * 2 + hold;
+      const step = sheet.loop ? raw % cycle : Math.min(cycle, raw);
+      if (step < span) return step;
+      if (step <= span + hold) return span;
+      return Math.max(0, span - (step - (span + hold)));
+    }
     return sheet.loop
       ? raw % sheet.frameCount
       : Math.min(sheet.frameCount - 1, raw);
@@ -741,61 +780,80 @@ export class SpriteSystem {
     if (!sheet || !sheet.image) return { headX: x, headY: y - 90 * scale };
 
     const frame = this.getFrameIndex(sheet, animTime);
-    const sx = frame * sheet.frameWidth;
-    const drawW = sheet.frameWidth * scale;
-    const drawH = sheet.frameHeight * scale;
+    const frameW = sheet.isCustom ? sheet.image.width / sheet.frameCount : sheet.frameWidth;
+    const frameH = sheet.isCustom ? sheet.image.height : sheet.frameHeight;
+    const sx = frame * frameW;
+
+    const unitScale = sheet.isCustom
+      ? (176 / (sheet.refHeight || frameH)) * scale
+      : scale;
+    const drawW = frameW * unitScale;
+    const drawH = frameH * unitScale;
+    const anchorYRatio = sheet.isCustom ? (sheet.anchorY || 0.95) : (136 / frameH);
 
     ctx.save();
     ctx.translate(x, y);
+
+    // Subtle soft ground shadow under custom sprite sheets
+    if (sheet.isCustom) {
+      const shadowRx = animName === 'sleep' ? 52 * scale : 36 * scale;
+      const shadowScale = animName === 'jump' && frame === 2 ? 0.72 : 1;
+      ctx.fillStyle = 'rgba(74, 59, 50, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(0, -1, shadowRx * shadowScale, 6.5 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (flipX) ctx.scale(-1, 1);
 
-    // Draw base body/head frame centered horizontally, anchored at feet (y = 136 / 160)
     const originX = -drawW / 2;
-    const originY = -(136 / sheet.frameHeight) * drawH;
+    const originY = -anchorYRatio * drawH;
     ctx.drawImage(
       sheet.image,
       sx,
       0,
-      sheet.frameWidth,
-      sheet.frameHeight,
+      frameW,
+      frameH,
       originX,
       originY,
       drawW,
       drawH
     );
 
-    // Composite layered ear sprite (skip during curled sleep)
+    // Composite layered ear sprite only for procedural/earless sheets
     const anchor = this.earAnchors[tier]?.[animName]?.[frame];
     const earSheet = this.sheets.ear_states[earState];
-    if (animName !== 'sleep' && anchor && earSheet?.image) {
+    if (!sheet.builtInEars && animName !== 'sleep' && anchor && earSheet?.image) {
       const earFrame = this.getFrameIndex(earSheet, animTime);
       const earScale = scale * 0.92;
-      const ew = earSheet.frameWidth * earScale;
-      const eh = earSheet.frameHeight * earScale;
-      const ax = originX + (anchor.earAnchorX / sheet.frameWidth) * drawW;
-      const ay = originY + (anchor.earAnchorY / sheet.frameHeight) * drawH;
+      const efw = earSheet.isCustom ? earSheet.image.width / earSheet.frameCount : earSheet.frameWidth;
+      const efh = earSheet.isCustom ? earSheet.image.height : earSheet.frameHeight;
+      const ew = (earSheet.isCustom ? 58 * scale : efw * earScale);
+      const eh = (earSheet.isCustom ? (efh / efw) * ew : efh * earScale);
+      const ax = originX + (anchor.earAnchorX / 160) * drawW;
+      const ay = originY + (anchor.earAnchorY / 160) * drawH;
 
       ctx.save();
       ctx.translate(ax, ay);
       ctx.rotate(anchor.earAngle || 0);
       ctx.drawImage(
         earSheet.image,
-        earFrame * earSheet.frameWidth,
+        earFrame * efw,
         0,
-        earSheet.frameWidth,
-        earSheet.frameHeight,
+        efw,
+        efh,
         -ew / 2,
-        -(42 / earSheet.frameHeight) * eh,
+        -(42 / 64) * eh,
         ew,
         eh
       );
       ctx.restore();
     }
 
-    // Subtle grumpy brow overlay if low stats while awake
-    if (grumpy && animName !== 'sleep' && animName !== 'pet_happy' && anchor) {
-      const ax = originX + (anchor.earAnchorX / sheet.frameWidth) * drawW;
-      const ay = originY + (anchor.earAnchorY / sheet.frameHeight) * drawH;
+    // Subtle grumpy brow overlay only for procedural sheets
+    if (!sheet.isCustom && grumpy && animName !== 'sleep' && animName !== 'pet_happy' && anchor) {
+      const ax = originX + (anchor.earAnchorX / 160) * drawW;
+      const ay = originY + (anchor.earAnchorY / 160) * drawH;
       ctx.strokeStyle = PALETTE.outline;
       ctx.lineWidth = 2.2 * scale;
       ctx.lineCap = 'round';
@@ -807,13 +865,31 @@ export class SpriteSystem {
 
     ctx.restore();
 
-    // Compute world-space head top for comic thought bubbles
-    const headLocalX = anchor ? (anchor.earAnchorX - sheet.frameWidth / 2) * scale : 0;
+    if (sheet.isCustom) {
+      let headHeight = drawH * 0.86;
+      let headOffset = 22 * scale;
+      if (animName === 'sleep') {
+        headHeight = drawH * 0.66;
+        headOffset = 34 * scale;
+      } else if (animName === 'lower_head' && frame >= 2) {
+        headHeight = drawH * 0.52;
+        headOffset = 46 * scale;
+      } else if (animName === 'look_at_player') {
+        headOffset = frame === 3 ? 10 * scale : frame === 2 ? 15 * scale : 22 * scale;
+      }
+      return {
+        headX: x + (flipX ? -headOffset : headOffset),
+        headY: y - headHeight
+      };
+    }
+
+    // Compute world-space head top for procedural sheets
+    const headLocalX = anchor ? (anchor.earAnchorX - frameW / 2) * scale : 0;
     const headX = x + (flipX ? -headLocalX : headLocalX);
     const headY =
       animName === 'sleep'
         ? y - 42 * scale
-        : y + (anchor ? ((anchor.earAnchorY - 136) / sheet.frameHeight) * drawH - 22 * scale : -105 * scale);
+        : y + (anchor ? ((anchor.earAnchorY - 136) / frameH) * drawH - 22 * scale : -105 * scale);
 
     return { headX, headY };
   }
@@ -822,20 +898,35 @@ export class SpriteSystem {
     const sheet = this.sheets.cat[animName];
     if (!sheet || !sheet.image) return;
     const frame = this.getFrameIndex(sheet, animTime);
-    const drawW = sheet.frameWidth * scale;
-    const drawH = sheet.frameHeight * scale;
+    const frameW = sheet.isCustom ? sheet.image.width / sheet.frameCount : sheet.frameWidth;
+    const frameH = sheet.isCustom ? sheet.image.height : sheet.frameHeight;
+
+    const unitScale = sheet.isCustom
+      ? (82 / (sheet.refHeight || frameH)) * scale
+      : scale;
+    const drawW = frameW * unitScale;
+    const drawH = frameH * unitScale;
+    const anchorYRatio = sheet.isCustom ? (sheet.anchorY || 0.9) : (62 / frameH);
 
     ctx.save();
     ctx.translate(x, y);
+
+    if (sheet.isCustom) {
+      ctx.fillStyle = 'rgba(74, 59, 50, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, animName === 'cat_lying' ? 42 * scale : 32 * scale, 5.5 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (flipX) ctx.scale(-1, 1);
     ctx.drawImage(
       sheet.image,
-      frame * sheet.frameWidth,
+      frame * frameW,
       0,
-      sheet.frameWidth,
-      sheet.frameHeight,
+      frameW,
+      frameH,
       -drawW / 2,
-      -(62 / sheet.frameHeight) * drawH,
+      -anchorYRatio * drawH,
       drawW,
       drawH
     );

@@ -50,8 +50,8 @@ export class PastureGame {
     this.thought = {
       text: '',
       timer: 0,
-      duration: 4.2,
-      nextCooldown: randRange(12, 22)
+      duration: 4.0,
+      nextCooldown: randRange(8, 15)
     };
 
     this.clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -139,6 +139,7 @@ export class PastureGame {
         this.alpaca.animTime = 0;
         this.alpaca.earOverride = null;
         this.prop = null;
+        this.thought.timer = 0;
         this.audio.playTap();
       }
     });
@@ -155,8 +156,12 @@ export class PastureGame {
     this.alpaca.scale = clamp(Math.min(this.width / 320, this.height / 660), 0.92, 1.38);
   }
 
+  _getHorizonY() {
+    return this.height * 0.61;
+  }
+
   _getGroundY() {
-    return this.height * 0.68;
+    return this.height * 0.71;
   }
 
   _worldToScreenX(worldX) {
@@ -200,12 +205,13 @@ export class PastureGame {
   }
 
   _triggerPet(playSound) {
-    this.alpaca.mode = 'look';
-    this.alpaca.animName = 'look_at_player';
+    this.alpaca.mode = 'pet';
+    this.alpaca.animName = 'pet_happy';
     this.alpaca.animTime = 0;
-    this.alpaca.modeTimer = 0.45;
+    this.alpaca.modeTimer = 2.2;
     this.alpaca.earOverride = 'alert';
     this.prop = null;
+    this.thought.timer = 0;
 
     const now = performance.now();
     if (now - this.lastPetStatTime > 1200) {
@@ -225,15 +231,17 @@ export class PastureGame {
   performAction(action) {
     this.audio.unlock();
     if (this.isSleeping || this.catEvent) return false;
+    this.thought.timer = 0;
 
     const dir = this.alpaca.facing || 1;
-    const offset = 78 * this.alpaca.scale;
+    const offset = 104 * this.alpaca.scale;
+    const reachGap = 76 * this.alpaca.scale;
 
     if (action === 'feed') {
       this.audio.playTap();
       const targetX = this.alpaca.worldX + dir * offset;
       this.prop = { type: 'hay', worldX: targetX, timer: 0, consumed: false };
-      this.alpaca.targetX = targetX - dir * 34 * this.alpaca.scale;
+      this.alpaca.targetX = targetX - dir * reachGap;
       this.alpaca.mode = 'feed';
       this.alpaca.animName = 'walk';
       this.alpaca.animTime = 0;
@@ -245,7 +253,7 @@ export class PastureGame {
       this.audio.playTap();
       const targetX = this.alpaca.worldX + dir * offset;
       this.prop = { type: 'water', worldX: targetX, timer: 0, consumed: false };
-      this.alpaca.targetX = targetX - dir * 34 * this.alpaca.scale;
+      this.alpaca.targetX = targetX - dir * reachGap;
       this.alpaca.mode = 'water';
       this.alpaca.animName = 'walk';
       this.alpaca.animTime = 0;
@@ -255,9 +263,12 @@ export class PastureGame {
 
     if (action === 'play') {
       this.audio.playBall();
+      const tier = getFleeceTier(this.state.fleece);
+      const builtInBall = this.sprites.hasBuiltInBall(tier);
       const targetX = this.alpaca.worldX + dir * (120 * this.alpaca.scale);
       this.prop = {
         type: 'ball',
+        hidden: builtInBall,
         worldX: this.alpaca.worldX + dir * 24,
         yOffset: 65,
         vx: dir * 135,
@@ -277,7 +288,7 @@ export class PastureGame {
     if (action === 'cat') {
       this.audio.playTap();
       this.prop = null;
-      const catWorldX = this.alpaca.worldX + 260;
+      const catWorldX = this.alpaca.worldX + 290;
       this.catEvent = {
         phase: 'scroll_walk',
         catWorldX,
@@ -286,7 +297,7 @@ export class PastureGame {
         timer: 0
       };
       this.alpaca.facing = 1;
-      this.alpaca.targetX = catWorldX - 68 * this.alpaca.scale;
+      this.alpaca.targetX = catWorldX - 120 * this.alpaca.scale;
       this.alpaca.mode = 'cat_walk';
       this.alpaca.animName = 'walk';
       this.alpaca.animTime = 0;
@@ -488,10 +499,10 @@ export class PastureGame {
     if (this.alpaca.mode === 'look') {
       this.alpaca.modeTimer -= dt;
       if (this.alpaca.modeTimer <= 0) {
-        this.alpaca.mode = 'pet';
-        this.alpaca.animName = 'pet_happy';
+        this.alpaca.mode = 'idle';
+        this.alpaca.animName = 'idle_profile';
         this.alpaca.animTime = 0;
-        this.alpaca.modeTimer = 2.0;
+        this.alpaca.earOverride = null;
       }
     } else if (this.alpaca.mode === 'pet') {
       this.alpaca.modeTimer -= dt;
@@ -530,7 +541,8 @@ export class PastureGame {
           this.alpaca.facing = this.prop.worldX >= this.alpaca.worldX ? 1 : -1;
           this.alpaca.animName = 'lower_head';
           this.alpaca.animTime = 0;
-          this.prop.timer = 2.1;
+          const tier = getFleeceTier(this.state.fleece);
+          this.prop.timer = this.sprites.getAnimDuration(tier, 'lower_head');
           if (this.alpaca.mode === 'feed') this.audio.playFeed();
           else this.audio.playWater();
         }
@@ -586,8 +598,15 @@ export class PastureGame {
     } else if (this.alpaca.mode === 'idle') {
       this.thought.nextCooldown -= dt;
       if (this.thought.nextCooldown <= 0) {
-        this._showThought(this._pickNextThought(), 4.2);
-        this.thought.nextCooldown = randRange(15, 28);
+        const tier = getFleeceTier(this.state.fleece);
+        const lookDuration = this.sprites.getAnimDuration(tier, 'look_at_player');
+        this.alpaca.mode = 'look';
+        this.alpaca.animName = 'look_at_player';
+        this.alpaca.animTime = 0;
+        this.alpaca.modeTimer = lookDuration;
+        this.alpaca.earOverride = isGrumpy(this.state) ? 'pinned' : 'alert';
+        this._showThought(this._pickNextThought(), lookDuration);
+        this.thought.nextCooldown = randRange(14, 24);
       }
     }
 
@@ -659,23 +678,25 @@ export class PastureGame {
   _updateCatEvent(dt) {
     const ev = this.catEvent;
     ev.animTime += dt;
-    this.alpaca.animTime += dt;
+    const animRate = ev.phase === 'curious_watch' ? 0.65 : 1;
+    this.alpaca.animTime += dt * animRate;
 
     if (ev.phase === 'scroll_walk') {
       const arrived = this._moveAlpacaToward(this.alpaca.targetX, 118 * this.alpaca.scale, dt);
       // Smoothly pan camera ahead to reveal the cat lounging in the grass
-      const targetCam = this.alpaca.worldX + 26;
+      const targetCam = this.alpaca.worldX + 48;
       this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 4);
       if (arrived) {
         ev.phase = 'curious_watch';
-        ev.timer = 4.6;
+        const tier = getFleeceTier(this.state.fleece);
+        ev.timer = this.sprites.getAnimDuration(tier, 'lower_head') / 0.65;
         this.alpaca.facing = 1;
         this.alpaca.animName = 'lower_head';
         this.alpaca.animTime = 0;
         this.alpaca.earOverride = 'alert';
         this._spawnHearts(4);
         this.audio.playChime();
-        this._showThought('Ooh, a kitty!', 3.8);
+        this._showThought('Ooh, a kitty!', 3.4);
       }
     } else if (ev.phase === 'curious_watch') {
       ev.timer -= dt;
@@ -732,9 +753,10 @@ export class PastureGame {
     ctx.scale(this.dpr, this.dpr);
 
     const night = isNightTime();
+    const horizonY = this._getHorizonY();
     const groundY = this._getGroundY();
 
-    this._drawPasture(ctx, night, groundY, timeSec);
+    this._drawPasture(ctx, night, horizonY, timeSec);
     this._drawPropsAndCat(ctx, groundY);
 
     // Determine ear state from mood/override
@@ -1018,7 +1040,7 @@ export class PastureGame {
         ctx.fill();
         ctx.stroke();
         ctx.restore();
-      } else if (this.prop.type === 'ball') {
+      } else if (this.prop.type === 'ball' && !this.prop.hidden) {
         const by = groundY - 12 - (this.prop.yOffset || 0);
         ctx.save();
         ctx.fillStyle = 'rgba(74, 59, 50, 0.16)';
