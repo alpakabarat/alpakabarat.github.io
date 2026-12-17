@@ -150,7 +150,7 @@ export class GameUI {
 
     this.els.namingForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const chosenName = (this.els.inputAlpacaName?.value || '').trim().slice(0, 20);
+      const chosenName = (this.els.inputAlpacaName?.value || '').trim().slice(0, 26);
       if (!chosenName) {
         if (this.els.namingError) {
           this.els.namingError.hidden = false;

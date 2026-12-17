@@ -29,7 +29,7 @@ export function loadState() {
     }
     const parsed = JSON.parse(raw);
     const parsedBorn = Number(parsed.bornTimestamp);
-    const parsedName = typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 20) : '';
+    const parsedName = typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 26) : '';
     const introCompleted =
       typeof parsed.introCompleted === 'boolean'
         ? parsed.introCompleted
@@ -54,7 +54,7 @@ export function loadState() {
 export function saveState(state) {
   try {
     const payload = {
-      name: typeof state.name === 'string' ? state.name.trim().slice(0, 20) : '',
+      name: typeof state.name === 'string' ? state.name.trim().slice(0, 26) : '',
       bornTimestamp:
         Number.isFinite(state.bornTimestamp) && state.bornTimestamp > 0
           ? state.bornTimestamp
