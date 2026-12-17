@@ -274,11 +274,14 @@ export class GameUI {
     });
 
     // In-App PWA Install Prompt
-    const standaloneMedia = window.matchMedia('(display-mode: standalone)');
-    standaloneMedia.addEventListener?.('change', () => {
-      this.isInstalled = this._detectInstalled();
-      this._syncInstallButton();
-    });
+    const displayModes = ['fullscreen', 'standalone', 'minimal-ui'];
+    for (const mode of displayModes) {
+      const media = window.matchMedia(`(display-mode: ${mode})`);
+      media.addEventListener?.('change', () => {
+        this.isInstalled = this._detectInstalled();
+        this._syncInstallButton();
+      });
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();

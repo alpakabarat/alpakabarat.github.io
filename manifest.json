@@ -5,7 +5,7 @@
   "description": "Gondoskodj a cuki, mesebeli alpakádról egy napsütötte és holdfényes legelőn.",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#FDF4DF",
   "theme_color": "#8BC683",
