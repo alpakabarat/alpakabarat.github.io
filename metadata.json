@@ -1,0 +1,6 @@
+{
+  "name": "Alpaca friend",
+  "description": "Cozy installable 2D Tamagotchi-style pasture PWA featuring a storybook pastel alpaca built with zero-build vanilla ES Modules, HTML5 Canvas, and CSS3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

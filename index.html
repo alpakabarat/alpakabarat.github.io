@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Alpaca friend</title>
+    <meta
+      name="description"
+      content="Care for your cozy storybook alpaca in a sunlit and moonlit pasture."
+    />
+    <meta property="og:title" content="Alpaca friend" />
+    <meta
+      property="og:description"
+      content="Care for your cozy storybook alpaca in a sunlit and moonlit pasture."
+    />
+    <meta property="og:type" content="website" />
+
+    <meta name="theme-color" content="#8BC683" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Alpaca" />
+
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Full-bleed responsive 2D pasture stage -->
+      <canvas
+        id="pasture-canvas"
+        class="pasture-canvas"
+        aria-label="Interactive alpaca pasture"
+      ></canvas>
+
+      <!-- Top HUD Overlay -->
+      <header class="hud-top" aria-label="Companion status">
+        <div class="hud-header-row">
+          <h1 class="brand-title">Alpaca friend</h1>
+
+          <div class="hud-utility-actions">
+            <button
+              id="btn-install"
+              type="button"
+              class="icon-action-btn install-btn"
+              hidden
+              aria-label="Install Alpaca friend app"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Install</span>
+            </button>
+
+            <button
+              id="btn-mute"
+              type="button"
+              class="icon-action-btn"
+              aria-label="Toggle sound"
+              aria-pressed="false"
+            >
+              <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M18.36 5.64a9 9 0 0 1 0 12.73"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <svg id="icon-sound-off" viewBox="0 0 24 24" hidden aria-hidden="true">
+                <path
+                  d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid" role="region" aria-label="Care meters">
+          <div class="stat-item" data-stat="hunger">
+            <div class="stat-label-row">
+              <span class="stat-name">
+                <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 20c-4-4-6-7.5-6-11a6 6 0 0 1 12 0c0 3.5-2 7-6 11z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M12 10v10"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                Hunger
+              </span>
+              <span id="val-hunger" class="stat-value">100%</span>
+            </div>
+            <div class="stat-track">
+              <div id="bar-hunger" class="stat-fill fill-hunger" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="stat-item" data-stat="thirst">
+            <div class="stat-label-row">
+              <span class="stat-name">
+                <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 3s6 7.2 6 11.5a6 6 0 1 1-12 0C6 10.2 12 3 12 3z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                Thirst
+              </span>
+              <span id="val-thirst" class="stat-value">100%</span>
+            </div>
+            <div class="stat-track">
+              <div id="bar-thirst" class="stat-fill fill-thirst" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="stat-item" data-stat="happiness">
+            <div class="stat-label-row">
+              <span class="stat-name">
+                <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 20.5s-7.5-4.7-7.5-10A4.5 4.5 0 0 1 12 7.2a4.5 4.5 0 0 1 7.5 3.3c0 5.3-7.5 10-7.5 10z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                Happy
+              </span>
+              <span id="val-happiness" class="stat-value">100%</span>
+            </div>
+            <div class="stat-track">
+              <div id="bar-happiness" class="stat-fill fill-happiness" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="stat-item" id="stat-fleece" data-stat="fleece">
+            <div class="stat-label-row">
+              <span class="stat-name">
+                <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M7 18h10a4 4 0 0 0 .8-7.9A5 5 0 0 0 8.2 8.5 4.2 4.2 0 0 0 7 18z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                Fleece
+              </span>
+              <span id="val-fleece" class="stat-value">0%</span>
+            </div>
+            <div class="stat-track">
+              <div id="bar-fleece" class="stat-fill fill-fleece" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Sleep Mode Badge (Strict 22:00 - 08:00) -->
+      <div id="sleep-banner" class="sleep-banner" hidden role="status" aria-live="polite">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M20.35 15.35A8.5 8.5 0 0 1 8.65 3.65a8.5 8.5 0 1 0 11.7 11.7z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>Sleeping (22:00 – 08:00)</span>
+      </div>
+
+      <!-- Offline Indicator -->
+      <div id="offline-banner" class="offline-banner" hidden role="status">
+        Offline mode — progress saved locally
+      </div>
+
+      <!-- Bottom Action Dock -->
+      <nav class="action-dock" aria-label="Care actions">
+        <button id="btn-feed" type="button" class="care-btn" data-action="feed">
+          <span class="care-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M5 17c4-7 10-10 14-10-1 6-5 11-11 12-1.5.2-2.5-.6-3-2z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M5 19l8-7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          <span class="care-label">Feed</span>
+        </button>
+
+        <button id="btn-water" type="button" class="care-btn" data-action="water">
+          <span class="care-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 4s5.5 6.5 5.5 10.5a5.5 5.5 0 1 1-11 0C6.5 10.5 12 4 12 4z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          <span class="care-label">Water</span>
+        </button>
+
+        <button id="btn-play" type="button" class="care-btn" data-action="play">
+          <span class="care-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle
+                cx="12"
+                cy="12"
+                r="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M6.5 6.8c3 2.8 8 2.8 11 0M6.5 17.2c3-2.8 8-2.8 11 0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          <span class="care-label">Play</span>
+        </button>
+
+        <button id="btn-cat" type="button" class="care-btn" data-action="cat">
+          <span class="care-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M5 10V5l4 3h6l4-3v5a7 7 0 0 1-14 0z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <circle cx="9.5" cy="11.5" r="1" fill="currentColor" />
+              <circle cx="14.5" cy="11.5" r="1" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="care-label">Find Cat</span>
+        </button>
+
+        <button id="btn-shear" type="button" class="care-btn" data-action="shear">
+          <span class="care-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle
+                cx="7"
+                cy="7"
+                r="2.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <circle
+                cx="7"
+                cy="17"
+                r="2.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M9.2 8.4L19 15M9.2 15.6L19 9"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          <span class="care-label">Shear</span>
+        </button>
+      </nav>
+
+      <!-- iOS Safari Install Instructions Modal -->
+      <div
+        id="ios-install-modal"
+        class="modal-backdrop"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ios-modal-title"
+      >
+        <div class="modal-card">
+          <h2 id="ios-modal-title" class="modal-title">Install Alpaca friend</h2>
+          <p class="modal-copy">
+            Add Alpaca friend to your home screen for full-screen offline play:
+          </p>
+          <ol class="modal-steps">
+            <li>Tap the <strong>Share</strong> icon in Safari's toolbar.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          </ol>
+          <button id="btn-close-ios-modal" type="button" class="modal-close-btn">
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

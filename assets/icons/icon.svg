@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Alpaca friend icon">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#CBE9FA"/>
+      <stop offset="68%" stop-color="#FDF4DF"/>
+      <stop offset="100%" stop-color="#FDEFD6"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9BD68F"/>
+      <stop offset="100%" stop-color="#76BC6D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <circle cx="384" cy="126" r="42" fill="#FFE69D"/>
+  <path d="M0 360 Q140 318 270 350 T512 338 L512 512 L0 512 Z" fill="url(#hill)"/>
+  <!-- Fluffy Alpaca Silhouette -->
+  <g stroke="#5C493E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Back & front ears -->
+    <ellipse cx="206" cy="146" rx="18" ry="42" transform="rotate(-12 206 146)" fill="#F9EFE1"/>
+    <ellipse cx="306" cy="146" rx="18" ry="42" transform="rotate(12 306 146)" fill="#F9EFE1"/>
+    <ellipse cx="206" cy="148" rx="9" ry="24" transform="rotate(-12 206 148)" fill="#F3B9B2" stroke="none"/>
+    <ellipse cx="306" cy="148" rx="9" ry="24" transform="rotate(12 306 148)" fill="#F3B9B2" stroke="none"/>
+    <!-- Neck & fluffy body -->
+    <path d="M168 380 C140 370 132 328 152 300 C146 276 168 258 192 260 L194 218 C194 176 220 156 256 156 C292 156 318 176 318 218 L320 260 C344 258 366 276 360 300 C380 328 372 370 344 380 Z" fill="#FFF9EF"/>
+    <!-- Head wool puff -->
+    <path d="M204 186 Q220 158 256 162 Q292 158 308 186 Q316 202 296 208 Q256 212 216 208 Q196 202 204 186 Z" fill="#FFFDF8"/>
+    <!-- Face oval -->
+    <ellipse cx="256" cy="222" rx="46" ry="38" fill="#F6E6D2"/>
+    <!-- Eyes -->
+    <circle cx="236" cy="214" r="6" fill="#4A3B32" stroke="none"/>
+    <circle cx="276" cy="214" r="6" fill="#4A3B32" stroke="none"/>
+    <circle cx="234" cy="212" r="2" fill="#FFFFFF" stroke="none"/>
+    <circle cx="274" cy="212" r="2" fill="#FFFFFF" stroke="none"/>
+    <!-- Cheeks -->
+    <ellipse cx="222" cy="226" rx="9" ry="5.5" fill="#F4A4A4" opacity="0.7" stroke="none"/>
+    <ellipse cx="290" cy="226" rx="9" ry="5.5" fill="#F4A4A4" opacity="0.7" stroke="none"/>
+    <!-- Nose & cozy smile -->
+    <path d="M250 228 L256 223 L262 228 M256 223 L256 233 Q249 239 243 235 M256 233 Q263 239 269 235" fill="none" stroke="#5C493E" stroke-width="5"/>
+  </g>
+</svg>
