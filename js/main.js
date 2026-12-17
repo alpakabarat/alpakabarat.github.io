@@ -57,6 +57,22 @@ async function bootstrap() {
   }
 
   game.start();
+  const startupLoader = document.getElementById('startup-loader');
+  if (startupLoader) {
+    requestAnimationFrame(() => {
+      startupLoader.hidden = true;
+    });
+  }
 }
 
-bootstrap();
+bootstrap().catch((error) => {
+  console.error('Application startup failed', error);
+  const startupLoader = document.getElementById('startup-loader');
+  if (!startupLoader) return;
+
+  startupLoader.setAttribute('role', 'alert');
+  startupLoader.setAttribute('aria-live', 'assertive');
+  startupLoader.replaceChildren(
+    document.createTextNode('Nem sikerült betölteni az alkalmazást. Frissítsd az oldalt.')
+  );
+});
