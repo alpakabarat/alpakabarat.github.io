@@ -207,6 +207,16 @@ function getTierProfile(tier) {
       tuftRy: 6
     };
   }
+  if (tier === 'ultra_fluffy') {
+    return {
+      bodyRx: 39,
+      bodyRy: 28,
+      bumps: 14,
+      puff: 9.5,
+      neckW: 25,
+      tuftRy: 14
+    };
+  }
   if (tier === 'fluffy') {
     return {
       bodyRx: 35,
@@ -633,22 +643,24 @@ function drawCatFrame(ctx, ox, oy, animName, frameIdx) {
 
 export class SpriteSystem {
   constructor() {
+    const alpacaTiers = {};
+    const earAnchorTiers = {};
+    for (const tier of Object.keys(ASSETS_CONFIG.alpaca)) {
+      alpacaTiers[tier] = {};
+      earAnchorTiers[tier] = {};
+    }
     this.sheets = {
-      alpaca: { sheared: {}, medium: {}, fluffy: {} },
+      alpaca: alpacaTiers,
       ear_states: {},
       cat: {}
     };
-    this.earAnchors = {
-      sheared: {},
-      medium: {},
-      fluffy: {}
-    };
+    this.earAnchors = earAnchorTiers;
   }
 
   async init() {
     const tasks = [];
 
-    for (const tier of ['sheared', 'medium', 'fluffy']) {
+    for (const tier of Object.keys(ASSETS_CONFIG.alpaca)) {
       const anims = ASSETS_CONFIG.alpaca[tier];
       for (const [animName, meta] of Object.entries(anims)) {
         tasks.push(

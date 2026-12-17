@@ -12,7 +12,7 @@
  */
 
 export const ASSETS_CONFIG = {
-  // 3 Fleece Tiers: 'sheared' (0-32%), 'medium' (33-79%), 'fluffy' (80-100%)
+  // 4 Fleece Tiers: 'sheared' (0-24%), 'medium' (25-49%), 'fluffy' (50-79%), 'ultra_fluffy' (80-100%)
   alpaca: {
     sheared: {
       idle_profile:   { src: './assets/sprites/sheared/idle_profile.png',   frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 4,  loop: true,  anchorY: 0.95, refHeight: 502, builtInEars: true },
@@ -43,6 +43,16 @@ export const ASSETS_CONFIG = {
       play_ball:      { src: './assets/sprites/fluffy/play_ball.png',      frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.94, refHeight: 404, builtInEars: true, hasBuiltInBall: true },
       pet_happy:      { src: './assets/sprites/fluffy/pet_happy.png',      frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 6,  loop: true,  anchorY: 0.95, refHeight: 500, builtInEars: true },
       sleep:          { src: './assets/sprites/fluffy/sleep.png',          frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 3,  loop: true,  anchorY: 0.90, refHeight: 500, builtInEars: true }
+    },
+    ultra_fluffy: {
+      idle_profile:   { src: './assets/sprites/ultra-fluffy/idle_profile.png',   frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 4,  loop: true,  anchorY: 0.96,  refHeight: 502, builtInEars: true },
+      look_at_player: { src: './assets/sprites/ultra-fluffy/look_at_player.png', frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 7,  loop: false, pingPong: true, holdPeakFrames: 21, anchorY: 0.96, refHeight: 502, builtInEars: true },
+      walk:           { src: './assets/sprites/ultra-fluffy/walk.png',           frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.95,  refHeight: 408, builtInEars: true },
+      jump:           { src: './assets/sprites/ultra-fluffy/jump.png',           frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 10, loop: false, anchorY: 0.945, refHeight: 412, builtInEars: true },
+      lower_head:     { src: './assets/sprites/ultra-fluffy/lower_head.png',     frameWidth: 458,      frameHeight: 458, frameCount: 5, fps: 5,  loop: false, frameSequence: [0, 1, 2, 3, 4, 3, 4, 3, 2, 1, 0], anchorY: 0.97, refHeight: 484, builtInEars: true },
+      play_ball:      { src: './assets/sprites/ultra-fluffy/play_ball.png',      frameWidth: 2510 / 6, frameHeight: 420, frameCount: 6, fps: 10, loop: true,  anchorY: 0.94,  refHeight: 404, builtInEars: true, hasBuiltInBall: true },
+      pet_happy:      { src: './assets/sprites/ultra-fluffy/pet_happy.png',      frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 6,  loop: true,  anchorY: 0.95,  refHeight: 500, builtInEars: true },
+      sleep:          { src: './assets/sprites/ultra-fluffy/sleep.png',          frameWidth: 512,      frameHeight: 512, frameCount: 4, fps: 3,  loop: true,  anchorY: 0.89,  refHeight: 500, builtInEars: true }
     }
   },
 
@@ -94,7 +104,8 @@ export const GAME_CONFIG = {
     reminderStat: 35,
     shearMin: 50,
     shearHighlight: 80,
-    fleeceMedium: 33,
-    fleeceFluffy: 80
+    fleeceMedium: 25,
+    fleeceFluffy: 50,
+    fleeceUltraFluffy: 80
   }
 };

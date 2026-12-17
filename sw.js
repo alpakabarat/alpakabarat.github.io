@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpaca-friend-v8';
+const CACHE_NAME = 'alpaca-friend-v9';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -39,6 +39,14 @@ const APP_SHELL_ASSETS = [
   './assets/sprites/fluffy/play_ball.png',
   './assets/sprites/fluffy/pet_happy.png',
   './assets/sprites/fluffy/sleep.png',
+  './assets/sprites/ultra-fluffy/idle_profile.png',
+  './assets/sprites/ultra-fluffy/look_at_player.png',
+  './assets/sprites/ultra-fluffy/walk.png',
+  './assets/sprites/ultra-fluffy/jump.png',
+  './assets/sprites/ultra-fluffy/lower_head.png',
+  './assets/sprites/ultra-fluffy/play_ball.png',
+  './assets/sprites/ultra-fluffy/pet_happy.png',
+  './assets/sprites/ultra-fluffy/sleep.png',
   './js/config.js',
   './js/storage.js',
   './js/audio.js',

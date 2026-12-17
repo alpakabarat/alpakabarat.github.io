@@ -88,6 +88,7 @@ export function isGrumpy(state) {
 }
 
 export function getFleeceTier(fleece) {
+  if (fleece >= GAME_CONFIG.thresholds.fleeceUltraFluffy) return 'ultra_fluffy';
   if (fleece >= GAME_CONFIG.thresholds.fleeceFluffy) return 'fluffy';
   if (fleece >= GAME_CONFIG.thresholds.fleeceMedium) return 'medium';
   return 'sheared';
