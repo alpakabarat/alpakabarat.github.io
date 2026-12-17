@@ -75,30 +75,35 @@
             <button
               id="btn-mute"
               type="button"
-              class="icon-action-btn"
+              role="switch"
+              class="sound-toggle-btn is-on"
               aria-label="Hang ki- és bekapcsolása"
-              aria-pressed="false"
+              aria-checked="true"
             >
-              <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M18.36 5.64a9 9 0 0 1 0 12.73"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <svg id="icon-sound-off" viewBox="0 0 24 24" hidden aria-hidden="true">
-                <path
-                  d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              <span class="sound-toggle-track" aria-hidden="true">
+                <span class="sound-toggle-thumb">
+                  <svg id="icon-sound-on" class="sound-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M18.36 5.64a9 9 0 0 1 0 12.73"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <svg id="icon-sound-off" class="sound-toggle-icon" viewBox="0 0 24 24" hidden aria-hidden="true">
+                    <path
+                      d="M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+              </span>
             </button>
           </div>
         </div>

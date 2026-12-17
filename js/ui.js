@@ -684,9 +684,11 @@ export class GameUI {
     }
 
     const muted = this.audio.isMuted();
+    const soundOn = !muted;
     if (this.els.btnMute) {
-      this.els.btnMute.setAttribute('aria-pressed', String(muted));
-      this.els.btnMute.setAttribute('aria-label', muted ? 'Hang bekapcsolása' : 'Hang némítása');
+      this.els.btnMute.classList.toggle('is-on', soundOn);
+      this.els.btnMute.setAttribute('aria-checked', String(soundOn));
+      this.els.btnMute.setAttribute('aria-label', soundOn ? 'Hang kikapcsolása' : 'Hang bekapcsolása');
     }
     if (this.els.iconSoundOn) this.els.iconSoundOn.hidden = muted;
     if (this.els.iconSoundOff) this.els.iconSoundOff.hidden = !muted;

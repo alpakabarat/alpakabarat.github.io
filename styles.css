@@ -156,6 +156,7 @@ body {
 
 .brand-btn:focus-visible,
 .icon-action-btn:focus-visible,
+.sound-toggle-btn:focus-visible,
 .care-btn:focus-visible,
 .modal-close-btn:focus-visible,
 .modal-primary-btn:focus-visible,
@@ -165,6 +166,74 @@ body {
 .name-input:focus-visible {
   outline: 2.5px solid var(--ink);
   outline-offset: 2px;
+}
+
+.sound-toggle-btn {
+  min-width: 62px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sound-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.sound-toggle-track {
+  position: relative;
+  width: 58px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--surface);
+  box-shadow: 0 3px 10px rgba(74, 59, 50, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.sound-toggle-btn.is-on .sound-toggle-track {
+  background: rgba(139, 198, 131, 0.92);
+  border-color: rgba(74, 128, 66, 0.55);
+}
+
+.sound-toggle-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: var(--ink-muted);
+  border: 1.2px solid rgba(92, 73, 62, 0.18);
+  box-shadow: 0 2px 5px rgba(74, 59, 50, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(0);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms ease;
+}
+
+.sound-toggle-btn.is-on .sound-toggle-thumb {
+  transform: translateX(24px);
+  color: #2c5527;
+}
+
+.sound-toggle-icon {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.sound-toggle-icon[hidden] {
+  display: none;
 }
 
 .install-btn {
