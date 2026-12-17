@@ -84,11 +84,30 @@ body {
   background: var(--surface);
   border: 1.5px solid var(--border-soft);
   border-radius: 14px;
-  padding: 6px 12px;
+  padding: 6px 14px;
   box-shadow: 0 3px 10px rgba(74, 59, 50, 0.08);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   white-space: nowrap;
+}
+
+.brand-btn {
+  pointer-events: auto;
+  min-height: 44px;
+  max-width: min(56vw, 220px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.brand-btn:hover {
+  background: var(--surface-strong);
+}
+
+.brand-btn:active {
+  transform: scale(0.95);
 }
 
 .hud-utility-actions {
@@ -131,9 +150,15 @@ body {
   transform: scale(0.94);
 }
 
+.brand-btn:focus-visible,
 .icon-action-btn:focus-visible,
 .care-btn:focus-visible,
-.modal-close-btn:focus-visible {
+.modal-close-btn:focus-visible,
+.modal-primary-btn:focus-visible,
+.modal-secondary-btn:focus-visible,
+.modal-danger-btn:focus-visible,
+.modal-danger-solid-btn:focus-visible,
+.name-input:focus-visible {
   outline: 2.5px solid var(--ink);
   outline-offset: 2px;
 }
@@ -427,17 +452,152 @@ body {
   line-height: 1.55;
 }
 
-.modal-close-btn {
+.modal-close-btn,
+.modal-primary-btn,
+.modal-secondary-btn,
+.modal-danger-btn,
+.modal-danger-solid-btn {
   width: 100%;
   min-height: 44px;
+  padding: 10px 16px;
   border: 1.5px solid var(--border-soft);
   border-radius: 14px;
-  background: #8bc683;
-  color: #1f331c;
   font-family: inherit;
   font-size: 0.92rem;
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.modal-close-btn:active,
+.modal-primary-btn:active,
+.modal-secondary-btn:active,
+.modal-danger-btn:active,
+.modal-danger-solid-btn:active {
+  transform: scale(0.97);
+}
+
+.modal-close-btn,
+.modal-primary-btn {
+  background: #8bc683;
+  color: #1f331c;
+}
+
+.modal-secondary-btn {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+}
+
+.modal-danger-btn {
+  background: rgba(232, 114, 96, 0.12);
+  border-color: rgba(184, 74, 57, 0.32);
+  color: #9e392a;
+}
+
+.modal-danger-solid-btn {
+  background: #d86554;
+  border-color: rgba(140, 46, 33, 0.35);
+  color: #fffdf9;
+}
+
+.modal-card-centered {
+  text-align: center;
+}
+
+.alpaca-portrait {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 2.5px solid var(--border-soft);
+  box-shadow: 0 6px 16px rgba(74, 59, 50, 0.12);
+  background: #d4eefb;
+}
+
+.naming-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.name-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-soft);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.name-input::placeholder {
+  color: #a69285;
+  font-weight: 600;
+}
+
+.form-error {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #b84a39;
+}
+
+.form-error[hidden] {
+  display: none;
+}
+
+.profile-age {
+  margin: 2px 0 18px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.modal-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-actions-stack[hidden],
+.reset-confirm-box[hidden] {
+  display: none;
+}
+
+.reset-confirm-box {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(184, 74, 57, 0.25);
+  background: rgba(232, 114, 96, 0.08);
+}
+
+.reset-confirm-copy {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #8f3528;
+}
+
+.reset-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 @media (max-width: 390px) {

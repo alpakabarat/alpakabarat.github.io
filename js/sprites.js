@@ -944,4 +944,50 @@ export class SpriteSystem {
     );
     ctx.restore();
   }
+
+  drawAlpacaPortrait(canvas, tier = 'medium') {
+    if (!canvas) return;
+    const sheet =
+      this.sheets.alpaca[tier]?.look_at_player ||
+      this.sheets.alpaca.medium?.look_at_player;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Soft pastel meadow-sky vignette backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#D4EEFB');
+    bg.addColorStop(0.74, '#F7F3DE');
+    bg.addColorStop(0.76, '#9CD58C');
+    bg.addColorStop(1, '#7FC270');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (!sheet || !sheet.image) return;
+
+    const frameIdx = Math.min(3, Math.max(0, (sheet.frameCount || 4) - 1));
+    const frameW = sheet.isCustom ? sheet.image.width / sheet.frameCount : sheet.frameWidth;
+    const frameH = sheet.isCustom ? sheet.image.height : sheet.frameHeight;
+
+    const cropX = frameIdx * frameW + frameW * (sheet.isCustom ? 0.22 : 0.24);
+    const cropY = frameH * (sheet.isCustom ? 0.04 : 0.1);
+    const cropW = frameW * (sheet.isCustom ? 0.62 : 0.56);
+    const cropH = frameH * (sheet.isCustom ? 0.62 : 0.56);
+
+    const pad = w * 0.04;
+    ctx.drawImage(
+      sheet.image,
+      cropX,
+      cropY,
+      cropW,
+      cropH,
+      pad,
+      pad,
+      w - pad * 2,
+      h - pad * 2
+    );
+  }
 }

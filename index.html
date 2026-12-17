@@ -42,7 +42,14 @@
       <!-- Top HUD Overlay -->
       <header class="hud-top" aria-label="Társ állapota">
         <div class="hud-header-row">
-          <h1 class="brand-title">Alpaka barát</h1>
+          <button
+            id="btn-profile"
+            type="button"
+            class="brand-title brand-btn"
+            aria-label="Alpaka profil megnyitása"
+          >
+            Alpaka barát
+          </button>
 
           <div class="hud-utility-actions">
             <button
@@ -341,6 +348,89 @@
           <button id="btn-close-ios-modal" type="button" class="modal-close-btn">
             Rendben
           </button>
+        </div>
+      </div>
+
+      <!-- First-Launch Alpaca Naming Modal -->
+      <div
+        id="naming-modal"
+        class="modal-backdrop"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="naming-modal-title"
+      >
+        <div class="modal-card modal-card-centered">
+          <canvas
+            id="naming-portrait"
+            class="alpaca-portrait"
+            width="224"
+            height="224"
+            aria-label="Az alpakád portréja"
+          ></canvas>
+          <h2 id="naming-modal-title" class="modal-title">Nevezd el az alpakádat!</h2>
+          <form id="naming-form" class="naming-form" novalidate>
+            <input
+              id="input-alpaca-name"
+              class="name-input"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              placeholder="Pl. Bolyhos"
+              aria-label="Alpaka neve"
+            />
+            <p id="naming-error" class="form-error" hidden role="alert">
+              Kérlek, adj nevet az alpakádnak!
+            </p>
+            <button type="submit" class="modal-primary-btn">Kezdés</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Companion Profile Modal -->
+      <div
+        id="profile-modal"
+        class="modal-backdrop"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-name"
+      >
+        <div class="modal-card modal-card-centered">
+          <canvas
+            id="profile-portrait"
+            class="alpaca-portrait"
+            width="224"
+            height="224"
+            aria-label="Alpaka portré"
+          ></canvas>
+          <h2 id="profile-name" class="modal-title">Alpaka</h2>
+          <p class="profile-age">
+            Kor: <span id="profile-age-value" class="tabular-num">0 napos</span>
+          </p>
+
+          <div id="profile-actions" class="modal-actions-stack">
+            <button id="btn-close-profile" type="button" class="modal-close-btn">
+              Bezárás
+            </button>
+            <button id="btn-reset-prompt" type="button" class="modal-danger-btn">
+              Új alpaka
+            </button>
+          </div>
+
+          <div id="reset-confirm-box" class="reset-confirm-box" hidden>
+            <p class="reset-confirm-copy">
+              Biztosan új alpakát szeretnél? A jelenlegi haladás elveszik.
+            </p>
+            <div class="reset-confirm-actions">
+              <button id="btn-cancel-reset" type="button" class="modal-secondary-btn">
+                Mégse
+              </button>
+              <button id="btn-confirm-reset" type="button" class="modal-danger-solid-btn">
+                Igen, új alpaka
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

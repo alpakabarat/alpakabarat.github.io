@@ -24,7 +24,7 @@ async function bootstrap() {
     }
   });
 
-  ui = new GameUI({ state, audio, game });
+  ui = new GameUI({ state, audio, game, sprites });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

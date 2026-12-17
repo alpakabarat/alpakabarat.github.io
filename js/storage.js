@@ -6,6 +6,8 @@ function clamp(val, min, max) {
 
 export function createDefaultState(now = Date.now()) {
   return {
+    name: '',
+    bornTimestamp: null,
     hunger: 82,
     thirst: 80,
     happiness: 85,
@@ -25,7 +27,10 @@ export function loadState() {
       return fresh;
     }
     const parsed = JSON.parse(raw);
+    const parsedBorn = Number(parsed.bornTimestamp);
     const state = {
+      name: typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 20) : '',
+      bornTimestamp: Number.isFinite(parsedBorn) && parsedBorn > 0 ? parsedBorn : null,
       hunger: clamp(Number(parsed.hunger ?? 82), 0, 100),
       thirst: clamp(Number(parsed.thirst ?? 80), 0, 100),
       happiness: clamp(Number(parsed.happiness ?? 85), 0, 100),
@@ -42,6 +47,11 @@ export function loadState() {
 export function saveState(state) {
   try {
     const payload = {
+      name: typeof state.name === 'string' ? state.name.trim().slice(0, 20) : '',
+      bornTimestamp:
+        Number.isFinite(state.bornTimestamp) && state.bornTimestamp > 0
+          ? state.bornTimestamp
+          : null,
       hunger: Math.round(clamp(state.hunger, 0, 100) * 1000) / 1000,
       thirst: Math.round(clamp(state.thirst, 0, 100) * 1000) / 1000,
       happiness: Math.round(clamp(state.happiness, 0, 100) * 1000) / 1000,
@@ -53,6 +63,23 @@ export function saveState(state) {
   } catch (_) {
     // Ignore storage quota errors gracefully
   }
+}
+
+export function resetState(targetState = null) {
+  const fresh = createDefaultState(Date.now());
+  const next = targetState ? Object.assign(targetState, fresh) : fresh;
+  try {
+    localStorage.removeItem(GAME_CONFIG.storageKey);
+  } catch (_) {
+    // Ignore storage errors
+  }
+  saveState(next);
+  return next;
+}
+
+export function getAgeInDays(bornTimestamp, now = Date.now()) {
+  if (!Number.isFinite(bornTimestamp) || bornTimestamp <= 0) return 0;
+  return Math.max(0, Math.floor((now - bornTimestamp) / 86400000));
 }
 
 export function applyElapsedDecay(state, now = Date.now()) {
@@ -70,7 +97,7 @@ export function applyElapsedDecay(state, now = Date.now()) {
   return state;
 }
 
-export function isSleepTime(date = new Date()) { return false;
+export function isSleepTime(date = new Date()) {
   const hour = date.getHours();
   return hour >= GAME_CONFIG.sleepStartHour || hour < GAME_CONFIG.sleepEndHour;
 }

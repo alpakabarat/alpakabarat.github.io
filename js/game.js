@@ -266,6 +266,7 @@ export class PastureGame {
     this.sleepZTimer = 0;
     this.wanderingCooldown = randRange(5, 10);
     this.isSleeping = isSleepTime();
+    this.modalOpen = false;
 
     this._bindEvents();
     this.resize();
@@ -369,12 +370,46 @@ export class PastureGame {
     return sx >= ax - halfW && sx <= ax + halfW && sy >= topY && sy <= ay + 16 * s;
   }
 
+  setModalOpen(open) {
+    this.modalOpen = Boolean(open);
+  }
+
   _isInteractionLocked() {
-    return this.isSleeping || this.catEvent !== null;
+    return this.modalOpen || this.isSleeping || this.catEvent !== null;
   }
 
   isBusy() {
-    return this.isSleeping || this.catEvent !== null;
+    return this.modalOpen || this.isSleeping || this.catEvent !== null;
+  }
+
+  resetSimulation(nextState) {
+    this.state = nextState;
+    this.cameraX = 0;
+    this.alpaca.worldX = 0;
+    this.alpaca.targetX = 0;
+    this.alpaca.facing = 1;
+    this.prop = null;
+    this.catEvent = null;
+    this.particles = [];
+    this.thought.text = '';
+    this.thought.timer = 0;
+    this.thought.nextCooldown = randRange(8, 15);
+    this.wanderingCooldown = randRange(5, 10);
+    this.decayAccumulator = 0;
+    this.lastPetStatTime = 0;
+    this.sleepZTimer = 0;
+    this.isSleeping = isSleepTime();
+
+    if (this.isSleeping) {
+      this._enterSleepMode();
+    } else {
+      this.alpaca.mode = 'idle';
+      this.alpaca.animName = 'idle_profile';
+      this.alpaca.animTime = 0;
+      this.alpaca.modeTimer = 0;
+      this.alpaca.earOverride = null;
+    }
+    this.onStateChange();
   }
 
   _enterSleepMode() {
@@ -422,7 +457,7 @@ export class PastureGame {
 
   performAction(action) {
     this.audio.unlock();
-    if (this.isSleeping || this.catEvent) return false;
+    if (this.modalOpen || this.isSleeping || this.catEvent) return false;
     this.thought.timer = 0;
 
     const dir = this.alpaca.facing || 1;

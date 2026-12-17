@@ -1,11 +1,18 @@
 import { GAME_CONFIG } from './config.js';
-import { isSleepTime, saveState } from './storage.js';
+import {
+  getAgeInDays,
+  getFleeceTier,
+  isSleepTime,
+  resetState,
+  saveState
+} from './storage.js';
 
 export class GameUI {
-  constructor({ state, audio, game }) {
+  constructor({ state, audio, game, sprites }) {
     this.state = state;
     this.audio = audio;
     this.game = game;
+    this.sprites = sprites;
 
     this.deferredInstallPrompt = null;
     this.isStandalone =
@@ -14,6 +21,8 @@ export class GameUI {
     this.isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
     this.els = {
+      btnProfile: document.getElementById('btn-profile'),
+
       valHunger: document.getElementById('val-hunger'),
       barHunger: document.getElementById('bar-hunger'),
       statHunger: document.querySelector('[data-stat="hunger"]'),
@@ -41,6 +50,23 @@ export class GameUI {
       iosModal: document.getElementById('ios-install-modal'),
       btnCloseIosModal: document.getElementById('btn-close-ios-modal'),
 
+      namingModal: document.getElementById('naming-modal'),
+      namingPortrait: document.getElementById('naming-portrait'),
+      namingForm: document.getElementById('naming-form'),
+      inputAlpacaName: document.getElementById('input-alpaca-name'),
+      namingError: document.getElementById('naming-error'),
+
+      profileModal: document.getElementById('profile-modal'),
+      profilePortrait: document.getElementById('profile-portrait'),
+      profileName: document.getElementById('profile-name'),
+      profileAgeValue: document.getElementById('profile-age-value'),
+      profileActions: document.getElementById('profile-actions'),
+      btnCloseProfile: document.getElementById('btn-close-profile'),
+      btnResetPrompt: document.getElementById('btn-reset-prompt'),
+      resetConfirmBox: document.getElementById('reset-confirm-box'),
+      btnCancelReset: document.getElementById('btn-cancel-reset'),
+      btnConfirmReset: document.getElementById('btn-confirm-reset'),
+
       btnFeed: document.getElementById('btn-feed'),
       btnWater: document.getElementById('btn-water'),
       btnPlay: document.getElementById('btn-play'),
@@ -52,6 +78,10 @@ export class GameUI {
     this._syncConnectivity();
     this._syncInstallButton();
     this.render();
+
+    if (!this.state.name) {
+      this._openNamingModal();
+    }
   }
 
   _bindEvents() {
@@ -69,6 +99,76 @@ export class GameUI {
         this.render();
       });
     }
+
+    // Header name button -> Companion Profile Modal
+    this.els.btnProfile?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTap();
+      this._openProfileModal();
+    });
+
+    this.els.btnCloseProfile?.addEventListener('click', () => {
+      this.audio.playTap();
+      this._closeProfileModal();
+    });
+
+    this.els.profileModal?.addEventListener('click', (e) => {
+      if (e.target === this.els.profileModal) {
+        this._closeProfileModal();
+      }
+    });
+
+    this.els.btnResetPrompt?.addEventListener('click', () => {
+      this.audio.playTap();
+      if (this.els.profileActions) this.els.profileActions.hidden = true;
+      if (this.els.resetConfirmBox) this.els.resetConfirmBox.hidden = false;
+    });
+
+    this.els.btnCancelReset?.addEventListener('click', () => {
+      this.audio.playTap();
+      if (this.els.resetConfirmBox) this.els.resetConfirmBox.hidden = true;
+      if (this.els.profileActions) this.els.profileActions.hidden = false;
+    });
+
+    this.els.btnConfirmReset?.addEventListener('click', () => {
+      this.audio.playTap();
+      resetState(this.state);
+      this.audio.setMuted(this.state.muted);
+      this.game.resetSimulation(this.state);
+      this._closeProfileModal();
+      this.render();
+      this._openNamingModal();
+    });
+
+    // First-Launch Naming Form
+    this.els.inputAlpacaName?.addEventListener('input', () => {
+      if (this.els.namingError) {
+        this.els.namingError.hidden = true;
+      }
+    });
+
+    this.els.namingForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const chosenName = (this.els.inputAlpacaName?.value || '').trim().slice(0, 20);
+      if (!chosenName) {
+        if (this.els.namingError) {
+          this.els.namingError.hidden = false;
+        }
+        this.els.inputAlpacaName?.focus();
+        return;
+      }
+
+      this.audio.unlock();
+      this.audio.playChime();
+      this.state.name = chosenName;
+      this.state.bornTimestamp = Date.now();
+      this.state.lastUpdatedTimestamp = Date.now();
+      saveState(this.state);
+
+      if (this.els.namingModal) this.els.namingModal.hidden = true;
+      this.game.setModalOpen(false);
+      this.render();
+    });
 
     this.els.btnMute?.addEventListener('click', () => {
       const nextMuted = !this.audio.isMuted();
@@ -121,9 +221,56 @@ export class GameUI {
       }
     });
 
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (this.els.profileModal && !this.els.profileModal.hidden) {
+        this._closeProfileModal();
+      }
+      if (this.els.iosModal && !this.els.iosModal.hidden) {
+        this.els.iosModal.hidden = true;
+      }
+    });
+
     // Offline status indicator
     window.addEventListener('online', () => this._syncConnectivity());
     window.addEventListener('offline', () => this._syncConnectivity());
+  }
+
+  _openNamingModal() {
+    const tier = getFleeceTier(this.state.fleece);
+    this.sprites?.drawAlpacaPortrait(this.els.namingPortrait, tier);
+    if (this.els.inputAlpacaName) this.els.inputAlpacaName.value = '';
+    if (this.els.namingError) this.els.namingError.hidden = true;
+    if (this.els.namingModal) this.els.namingModal.hidden = false;
+    this.game.setModalOpen(true);
+    this.render();
+    requestAnimationFrame(() => {
+      this.els.inputAlpacaName?.focus();
+    });
+  }
+
+  _openProfileModal() {
+    const tier = getFleeceTier(this.state.fleece);
+    this.sprites?.drawAlpacaPortrait(this.els.profilePortrait, tier);
+    if (this.els.profileName) {
+      this.els.profileName.textContent = this.state.name || 'Alpaka barát';
+    }
+    if (this.els.profileAgeValue) {
+      const days = getAgeInDays(this.state.bornTimestamp);
+      this.els.profileAgeValue.textContent = `${days} napos`;
+    }
+    if (this.els.resetConfirmBox) this.els.resetConfirmBox.hidden = true;
+    if (this.els.profileActions) this.els.profileActions.hidden = false;
+    if (this.els.profileModal) this.els.profileModal.hidden = false;
+    this.game.setModalOpen(true);
+    this.render();
+  }
+
+  _closeProfileModal() {
+    if (this.els.profileModal) this.els.profileModal.hidden = true;
+    const namingOpen = this.els.namingModal && !this.els.namingModal.hidden;
+    this.game.setModalOpen(Boolean(namingOpen));
+    this.render();
   }
 
   _syncConnectivity() {
@@ -153,6 +300,12 @@ export class GameUI {
   render() {
     const s = this.state;
     const grumpyCutoff = GAME_CONFIG.thresholds.grumpyStat;
+
+    if (this.els.btnProfile) {
+      const displayName = s.name || 'Alpaka barát';
+      this.els.btnProfile.textContent = displayName;
+      this.els.btnProfile.setAttribute('aria-label', `${displayName} profilja`);
+    }
 
     this._updateBar(this.els.valHunger, this.els.barHunger, this.els.statHunger, s.hunger, grumpyCutoff);
     this._updateBar(this.els.valThirst, this.els.barThirst, this.els.statThirst, s.thirst, grumpyCutoff);
