@@ -1,5 +1,11 @@
 import { GAME_CONFIG } from './config.js';
 import {
+  getNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermissionAndSync,
+  syncPeriodicRegistration
+} from './notifications.js';
+import {
   getAgeInDays,
   getFleeceTier,
   resetState,
@@ -60,6 +66,9 @@ export class GameUI {
       profileName: document.getElementById('profile-name'),
       profileAgeValue: document.getElementById('profile-age-value'),
       profileActions: document.getElementById('profile-actions'),
+      btnToggleNotifications: document.getElementById('btn-toggle-notifications'),
+      notificationsToggleLabel: document.getElementById('notifications-toggle-label'),
+      notificationsHint: document.getElementById('notifications-hint'),
       btnCloseProfile: document.getElementById('btn-close-profile'),
       btnResetPrompt: document.getElementById('btn-reset-prompt'),
       resetConfirmBox: document.getElementById('reset-confirm-box'),
@@ -131,9 +140,36 @@ export class GameUI {
       if (this.els.profileActions) this.els.profileActions.hidden = false;
     });
 
+    this.els.btnToggleNotifications?.addEventListener('click', async () => {
+      this.audio.unlock();
+      this.audio.playTap();
+      if (!isNotificationSupported()) {
+        this._syncNotificationToggle();
+        return;
+      }
+
+      const perm = getNotificationPermission();
+      if (perm === 'denied') {
+        this.state.notificationsEnabled = false;
+        saveState(this.state);
+        this._syncNotificationToggle();
+        return;
+      }
+
+      if (!this.state.notificationsEnabled || perm === 'default') {
+        await requestNotificationPermissionAndSync(this.state);
+      } else {
+        this.state.notificationsEnabled = false;
+        saveState(this.state);
+        await syncPeriodicRegistration(false);
+      }
+      this._syncNotificationToggle();
+    });
+
     this.els.btnConfirmReset?.addEventListener('click', () => {
       this.audio.playTap();
       resetState(this.state);
+      syncPeriodicRegistration(false);
       this.audio.setMuted(this.state.muted);
       this.game.resetSimulation(this.state);
       this._closeProfileModal();
@@ -167,6 +203,12 @@ export class GameUI {
       this.state.lastUpdatedTimestamp = Date.now();
       saveState(this.state);
 
+      if (isNotificationSupported() && getNotificationPermission() !== 'denied') {
+        requestNotificationPermissionAndSync(this.state).then(() => {
+          this._syncNotificationToggle();
+        });
+      }
+
       if (this.els.namingModal) this.els.namingModal.hidden = true;
       this.game.setModalOpen(false);
       this.game.startIntro(chosenName);
@@ -196,6 +238,9 @@ export class GameUI {
       this.isStandalone = true;
       this.deferredInstallPrompt = null;
       this._syncInstallButton();
+      if (this.state.notificationsEnabled && getNotificationPermission() === 'granted') {
+        syncPeriodicRegistration(true);
+      }
     });
 
     this.els.btnInstall?.addEventListener('click', async () => {
@@ -264,9 +309,51 @@ export class GameUI {
     }
     if (this.els.resetConfirmBox) this.els.resetConfirmBox.hidden = true;
     if (this.els.profileActions) this.els.profileActions.hidden = false;
+    this._syncNotificationToggle();
     if (this.els.profileModal) this.els.profileModal.hidden = false;
     this.game.setModalOpen(true);
     this.render();
+  }
+
+  _syncNotificationToggle() {
+    const btn = this.els.btnToggleNotifications;
+    const label = this.els.notificationsToggleLabel;
+    const hint = this.els.notificationsHint;
+    if (!btn || !label) return;
+
+    if (!isNotificationSupported()) {
+      btn.disabled = true;
+      btn.classList.remove('is-enabled');
+      btn.setAttribute('aria-pressed', 'false');
+      label.textContent = 'Értesítések nem támogatottak';
+      if (hint) {
+        hint.textContent = 'Ez a böngésző nem támogatja az értesítéseket.';
+        hint.hidden = false;
+      }
+      return;
+    }
+
+    const perm = getNotificationPermission();
+    btn.disabled = false;
+
+    if (perm === 'denied') {
+      btn.classList.remove('is-enabled');
+      btn.setAttribute('aria-pressed', 'false');
+      label.textContent = 'Értesítések: Letiltva';
+      if (hint) {
+        hint.textContent = 'Engedélyezd az értesítéseket a böngésző beállításaiban.';
+        hint.hidden = false;
+      }
+      return;
+    }
+
+    const enabled = Boolean(this.state.notificationsEnabled && perm === 'granted');
+    btn.classList.toggle('is-enabled', enabled);
+    btn.setAttribute('aria-pressed', String(enabled));
+    label.textContent = enabled
+      ? 'Értesítések: Bekapcsolva'
+      : 'Értesítések: Kikapcsolva';
+    if (hint) hint.hidden = true;
   }
 
   _closeProfileModal() {

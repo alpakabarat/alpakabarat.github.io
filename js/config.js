@@ -91,6 +91,11 @@ export const AUDIO_CONFIG = {
 
 export const GAME_CONFIG = {
   storageKey: 'alpaca_friend_state_v1',
+  idbName: 'alpaca_friend_db',
+  idbStore: 'app_state',
+  periodicSyncTag: 'alpaca-care-check',
+  periodicSyncMinIntervalMs: 3 * 60 * 60 * 1000,
+  notificationCooldownMs: 4 * 60 * 60 * 1000,
   sleepStartHour: 22, // 22:00 local device time
   sleepEndHour: 8,    // 08:00 local device time
   decayRatesPerHour: {

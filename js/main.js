@@ -1,5 +1,6 @@
 import { SoundManager } from './audio.js';
 import { PastureGame } from './game.js';
+import { syncPeriodicRegistration } from './notifications.js';
 import { SpriteSystem } from './sprites.js';
 import { applyElapsedDecay, loadState, saveState } from './storage.js';
 import { GameUI } from './ui.js';
@@ -43,9 +44,16 @@ async function bootstrap() {
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
-      // Service worker registration skipped if unsupported
-    });
+    navigator.serviceWorker
+      .register('./sw.js', { scope: './' })
+      .then(() => {
+        if (state.notificationsEnabled) {
+          syncPeriodicRegistration(true);
+        }
+      })
+      .catch(() => {
+        // Service worker registration skipped if unsupported
+      });
   }
 
   game.start();

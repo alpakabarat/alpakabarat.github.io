@@ -573,6 +573,29 @@ body {
   gap: 10px;
 }
 
+.notification-toggle-btn.is-enabled {
+  background: rgba(139, 198, 131, 0.22);
+  border-color: rgba(82, 145, 74, 0.55);
+  color: #254521;
+}
+
+.notification-toggle-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.notifications-hint {
+  margin: -2px 0 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.notifications-hint[hidden] {
+  display: none;
+}
+
 .modal-actions-stack[hidden],
 .reset-confirm-box[hidden] {
   display: none;
