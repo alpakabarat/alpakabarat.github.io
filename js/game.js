@@ -288,16 +288,24 @@ export class PastureGame {
     if (action === 'cat') {
       this.audio.playTap();
       this.prop = null;
-      const catWorldX = this.alpaca.worldX + 290;
+      const s = this.alpaca.scale;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const offscreenEdge = this.cameraX + dir * (this.width / 2 + 130 * s);
+      const walkSpan = this.alpaca.worldX + dir * Math.max(360 * s, this.width * 0.65);
+      const catWorldX = dir > 0
+        ? Math.max(offscreenEdge, walkSpan)
+        : Math.min(offscreenEdge, walkSpan);
       this.catEvent = {
         phase: 'scroll_walk',
+        dir,
+        startWorldX: this.alpaca.worldX,
         catWorldX,
         animName: 'cat_lying',
         animTime: 0,
         timer: 0
       };
-      this.alpaca.facing = 1;
-      this.alpaca.targetX = catWorldX - 120 * this.alpaca.scale;
+      this.alpaca.facing = dir;
+      this.alpaca.targetX = catWorldX - dir * (120 * s);
       this.alpaca.mode = 'cat_walk';
       this.alpaca.animName = 'walk';
       this.alpaca.animTime = 0;
@@ -682,15 +690,20 @@ export class PastureGame {
     this.alpaca.animTime += dt * animRate;
 
     if (ev.phase === 'scroll_walk') {
-      const arrived = this._moveAlpacaToward(this.alpaca.targetX, 118 * this.alpaca.scale, dt);
-      // Smoothly pan camera ahead to reveal the cat lounging in the grass
-      const targetCam = this.alpaca.worldX + 48;
-      this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 4);
+      const arrived = this._moveAlpacaToward(this.alpaca.targetX, 132 * this.alpaca.scale, dt);
+      // Let the alpaca walk forward a bit first, then scroll the pasture to bring the cat into view
+      if ((this.alpaca.worldX - ev.startWorldX) * ev.dir > 36 * this.alpaca.scale) {
+        const desiredCam = this.alpaca.worldX + ev.dir * (30 * this.alpaca.scale);
+        const targetCam = ev.dir > 0
+          ? Math.max(this.cameraX, desiredCam)
+          : Math.min(this.cameraX, desiredCam);
+        this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 4.2);
+      }
       if (arrived) {
         ev.phase = 'curious_watch';
         const tier = getFleeceTier(this.state.fleece);
         ev.timer = this.sprites.getAnimDuration(tier, 'lower_head') / 0.65;
-        this.alpaca.facing = 1;
+        this.alpaca.facing = ev.dir;
         this.alpaca.animName = 'lower_head';
         this.alpaca.animTime = 0;
         this.alpaca.earOverride = 'alert';
@@ -699,6 +712,8 @@ export class PastureGame {
         this._showThought('Ooh, a kitty!', 3.4);
       }
     } else if (ev.phase === 'curious_watch') {
+      const targetCam = this.alpaca.worldX + ev.dir * (60 * this.alpaca.scale);
+      this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 4);
       ev.timer -= dt;
       if (Math.random() < dt * 1.1) {
         this._spawnHearts(1);
@@ -711,9 +726,10 @@ export class PastureGame {
         this.alpaca.animTime = 0;
       }
     } else if (ev.phase === 'cat_leave') {
-      ev.catWorldX += 110 * dt;
+      ev.catWorldX += ev.dir * Math.max(130 * this.alpaca.scale, this.width * 0.22) * dt;
       const catScreenX = this._worldToScreenX(ev.catWorldX);
-      if (catScreenX > this.width + 90) {
+      const exited = ev.dir > 0 ? catScreenX > this.width + 90 : catScreenX < -90;
+      if (exited) {
         this.catEvent = null;
         this.state.happiness = clamp(this.state.happiness + GAME_CONFIG.gains.catHappiness, 0, 100);
         this.state.lastUpdatedTimestamp = Date.now();
@@ -1076,7 +1092,7 @@ export class PastureGame {
         x: catScreenX,
         y: groundY + 4,
         scale: this.alpaca.scale * 0.92,
-        flipX: false
+        flipX: this.catEvent.dir < 0
       });
     }
   }
